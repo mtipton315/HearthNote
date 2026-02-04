@@ -1,5 +1,13 @@
-import React from "react";
-import { StyleSheet, Pressable, View, Dimensions, useWindowDimensions } from "react-native";
+import React, { useState, useRef } from "react";
+import {
+  StyleSheet,
+  Pressable,
+  View,
+  useWindowDimensions,
+  FlatList,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
+} from "react-native";
 import { Image } from "expo-image";
 import Animated, {
   useAnimatedStyle,
@@ -21,8 +29,9 @@ interface TimelineCardProps {
 const COLORS = {
   cardBackground: "#EEEAE3",
   screenBackground: "#F6F4EF",
-  primaryText: "#2E2A26",
-  secondaryText: "#6F6A63",
+  primaryText: "#2F2F2F",
+  secondaryText: "#6B6B6B",
+  accent: "#AEBDAF",
 };
 
 const springConfig: WithSpringConfig = {
@@ -36,20 +45,20 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const CARD_MARGIN_HORIZONTAL = 16;
 const CARD_INNER_PADDING = 14;
-const CARD_BORDER_RADIUS = 18;
+const CARD_BORDER_RADIUS = 16;
 const PHOTO_BORDER_RADIUS = 12;
-const THUMBNAIL_SIZE = 32;
+const THUMBNAIL_SIZE = 28;
 const THUMBNAIL_RADIUS = 6;
 const THUMBNAIL_SPACING = 6;
 const MAX_THUMBNAILS = 4;
+const CARD_SPACING = 16;
 
 function formatDisplayDate(dateStr: string): string {
   const date = new Date(dateStr + "T12:00:00");
   const options: Intl.DateTimeFormatOptions = {
-    weekday: "long",
-    month: "long",
+    weekday: "short",
+    month: "short",
     day: "numeric",
-    year: "numeric",
   };
   return date.toLocaleDateString("en-US", options);
 }
@@ -58,16 +67,19 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
   const { width: screenWidth } = useWindowDimensions();
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
+  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const photoListRef = useRef<FlatList>(null);
 
   const cardWidth = screenWidth - CARD_MARGIN_HORIZONTAL * 2;
   const cardHeight = cardWidth * (2 / 3);
+  const innerWidth = cardWidth - CARD_INNER_PADDING * 2;
+  const innerHeight = cardHeight - CARD_INNER_PADDING * 2;
 
-  const textColumnWidth = (cardWidth - CARD_INNER_PADDING * 2) * 0.6;
-  const photoColumnWidth = (cardWidth - CARD_INNER_PADDING * 2) * 0.4;
-  const photoColumnHeight = cardHeight - CARD_INNER_PADDING * 2;
+  const photoColumnWidth = innerWidth * 0.4;
+  const textColumnWidth = innerWidth * 0.6;
 
-  const mainPhotoHeight = photoColumnHeight * 0.7;
-  const thumbnailRowHeight = photoColumnHeight * 0.3;
+  const mainPhotoHeight = innerHeight * 0.72;
+  const thumbnailRowHeight = innerHeight * 0.28;
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -89,10 +101,33 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
     onPress?.();
   };
 
+  const handlePhotoScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offsetX = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offsetX / photoColumnWidth);
+    if (index !== currentPhotoIndex && index >= 0 && index < (entry.photos?.length || 0)) {
+      setCurrentPhotoIndex(index);
+    }
+  };
+
+  const handleThumbnailPress = (index: number) => {
+    setCurrentPhotoIndex(index);
+    photoListRef.current?.scrollToIndex({ index, animated: true });
+  };
+
   const hasPhotos = entry.photos && entry.photos.length > 0;
   const photoCount = entry.photos?.length || 0;
   const thumbnailsToShow = Math.min(photoCount, MAX_THUMBNAILS);
   const extraPhotos = photoCount - MAX_THUMBNAILS;
+
+  const renderPhotoItem = ({ item }: { item: string }) => (
+    <View style={[styles.photoSlide, { width: photoColumnWidth, height: mainPhotoHeight }]}>
+      <Image
+        source={{ uri: item }}
+        style={styles.mainPhoto}
+        contentFit="contain"
+      />
+    </View>
+  );
 
   return (
     <AnimatedPressable
@@ -111,7 +146,63 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
       testID={`timeline-card-${entry.id}`}
     >
       <View style={styles.cardContent}>
-        {/* Left Column - Text (60%) */}
+        {/* Left Column - Photos (40%) */}
+        <View style={[styles.photoColumn, { width: photoColumnWidth }]}>
+          {/* Main Photo with swipe */}
+          <View style={[styles.mainPhotoContainer, { height: mainPhotoHeight }]}>
+            {hasPhotos ? (
+              <FlatList
+                ref={photoListRef}
+                data={entry.photos}
+                renderItem={renderPhotoItem}
+                keyExtractor={(_, index) => index.toString()}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                onScroll={handlePhotoScroll}
+                scrollEventThrottle={16}
+                getItemLayout={(_, index) => ({
+                  length: photoColumnWidth,
+                  offset: photoColumnWidth * index,
+                  index,
+                })}
+              />
+            ) : (
+              <View style={styles.photoPlaceholder} />
+            )}
+          </View>
+
+          {/* Thumbnail Row */}
+          {hasPhotos && photoCount > 1 ? (
+            <View style={[styles.thumbnailRow, { height: thumbnailRowHeight }]}>
+              {entry.photos.slice(0, thumbnailsToShow).map((uri, index) => (
+                <Pressable
+                  key={index}
+                  onPress={() => handleThumbnailPress(index)}
+                  style={[
+                    styles.thumbnailWrapper,
+                    currentPhotoIndex === index && styles.thumbnailActive,
+                  ]}
+                >
+                  <Image
+                    source={{ uri }}
+                    style={styles.thumbnail}
+                    contentFit="cover"
+                  />
+                  {index === MAX_THUMBNAILS - 1 && extraPhotos > 0 ? (
+                    <View style={styles.thumbnailOverlay}>
+                      <ThemedText style={styles.thumbnailOverlayText}>
+                        +{extraPhotos}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </View>
+
+        {/* Right Column - Text (60%) */}
         <View style={[styles.textColumn, { width: textColumnWidth }]}>
           <ThemedText
             style={styles.dateText}
@@ -138,44 +229,6 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
             </ThemedText>
           ) : null}
         </View>
-
-        {/* Right Column - Photos (40%) */}
-        <View style={[styles.photoColumn, { width: photoColumnWidth }]}>
-          {/* Main Photo */}
-          <View style={[styles.mainPhotoContainer, { height: mainPhotoHeight }]}>
-            {hasPhotos ? (
-              <Image
-                source={{ uri: entry.photos[0] }}
-                style={styles.mainPhoto}
-                contentFit="contain"
-              />
-            ) : (
-              <View style={styles.photoPlaceholder} />
-            )}
-          </View>
-
-          {/* Thumbnail Row */}
-          {hasPhotos && photoCount > 1 ? (
-            <View style={[styles.thumbnailRow, { height: thumbnailRowHeight }]}>
-              {entry.photos.slice(0, thumbnailsToShow).map((uri, index) => (
-                <View key={index} style={styles.thumbnailWrapper}>
-                  <Image
-                    source={{ uri }}
-                    style={styles.thumbnail}
-                    contentFit="contain"
-                  />
-                  {index === MAX_THUMBNAILS - 1 && extraPhotos > 0 ? (
-                    <View style={styles.thumbnailOverlay}>
-                      <ThemedText style={styles.thumbnailOverlayText}>
-                        +{extraPhotos}
-                      </ThemedText>
-                    </View>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          ) : null}
-        </View>
       </View>
     </AnimatedPressable>
   );
@@ -185,36 +238,13 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.cardBackground,
     borderRadius: CARD_BORDER_RADIUS,
-    marginBottom: 14,
+    marginBottom: CARD_SPACING,
     overflow: "hidden",
   },
   cardContent: {
     flex: 1,
     flexDirection: "row",
     padding: CARD_INNER_PADDING,
-  },
-  textColumn: {
-    flex: 1,
-    paddingRight: CARD_INNER_PADDING,
-  },
-  dateText: {
-    fontSize: 14,
-    color: COLORS.secondaryText,
-    fontFamily: Fonts.sans.regular,
-    marginBottom: 8,
-  },
-  headlineText: {
-    fontSize: 18,
-    color: COLORS.primaryText,
-    fontFamily: Fonts.sans.medium,
-    fontWeight: "500",
-    marginBottom: 8,
-  },
-  bodyText: {
-    fontSize: 15,
-    color: COLORS.secondaryText,
-    fontFamily: Fonts.sans.regular,
-    lineHeight: 21,
   },
   photoColumn: {
     justifyContent: "flex-start",
@@ -224,6 +254,10 @@ const styles = StyleSheet.create({
     borderRadius: PHOTO_BORDER_RADIUS,
     overflow: "hidden",
     backgroundColor: COLORS.screenBackground,
+  },
+  photoSlide: {
+    justifyContent: "center",
+    alignItems: "center",
   },
   mainPhoto: {
     width: "100%",
@@ -246,6 +280,11 @@ const styles = StyleSheet.create({
     borderRadius: THUMBNAIL_RADIUS,
     overflow: "hidden",
     backgroundColor: COLORS.screenBackground,
+    borderWidth: 2,
+    borderColor: "transparent",
+  },
+  thumbnailActive: {
+    borderColor: COLORS.accent,
   },
   thumbnail: {
     width: "100%",
@@ -259,8 +298,32 @@ const styles = StyleSheet.create({
   },
   thumbnailOverlayText: {
     color: "#FFFFFF",
-    fontSize: 12,
+    fontSize: 11,
     fontFamily: Fonts.sans.medium,
     fontWeight: "500",
+  },
+  textColumn: {
+    paddingLeft: CARD_INNER_PADDING,
+    justifyContent: "flex-start",
+  },
+  dateText: {
+    fontSize: 13,
+    color: COLORS.secondaryText,
+    fontFamily: Fonts.sans.regular,
+    marginBottom: 6,
+  },
+  headlineText: {
+    fontSize: 17,
+    color: COLORS.primaryText,
+    fontFamily: Fonts.sans.medium,
+    fontWeight: "500",
+    marginBottom: 6,
+    lineHeight: 22,
+  },
+  bodyText: {
+    fontSize: 14,
+    color: COLORS.secondaryText,
+    fontFamily: Fonts.sans.regular,
+    lineHeight: 20,
   },
 });

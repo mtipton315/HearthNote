@@ -1,0 +1,128 @@
+This prompt ONLY applies to the Timeline tab. Do not modify the Today or Settings screens.
+
+––––––––––––––––
+GLOBAL COLORS (LOCKED – DO NOT CHANGE)
+––––––––––––––––
+• App background: #F6F4EF
+• Timeline card background: #EEEAE3
+• Input fields (not used on this screen): #FFFFFF
+• Accent / buttons / active elements: #AEBDAF
+• Primary text: #2F2F2F
+• Secondary text: #6B6B6B
+
+––––––––––––––––
+PAGE STRUCTURE
+––––––––––––––––
+• Background color: #F6F4EF
+• Static header at top:
+  - Centered title text: “Timeline”
+  - Font: same serif used elsewhere in app
+  - Header remains fixed while content scrolls
+• Calendar icon in upper-right corner of header
+• Bottom tab bar remains visible at all times
+
+––––––––––––––––
+TIMELINE LIST BEHAVIOR
+––––––––––––––––
+• Vertical scrolling list of cards
+• Cards are stacked with consistent spacing (16–20px between cards)
+• No infinite loading animations
+• Each card represents ONE day
+
+––––––––––––––––
+CARD LAYOUT (CRITICAL – FOLLOW EXACTLY)
+––––––––––––––––
+• Card orientation: LANDSCAPE
+• Aspect ratio: approximately 3 (width) × 2 (height)
+• Card background: #EEEAE3
+• Rounded corners (medium radius, subtle)
+• Internal padding: consistent on all sides
+
+CARD IS SPLIT INTO TWO COLUMNS:
+
+LEFT COLUMN (IMAGE AREA – 40% WIDTH)
+• Main photo occupies the top of the left column
+• Image must be fully contained (no cropping)
+• Use “contain” behavior, not “cover”
+• Rounded corners match card
+• BELOW the main photo:
+  - A horizontal row of small thumbnail images
+  - Thumbnails represent additional photos from that day
+  - If more than 4 thumbnails exist, show “+X” overlay on last thumbnail
+• USER CAN SWIPE:
+  - Swipe horizontally on the main photo to cycle through photos
+  - Swiping updates which photo is shown as the main photo
+  - Thumbnails update accordingly
+
+RIGHT COLUMN (TEXT AREA – 60% WIDTH)
+• Date appears at the TOP, aligned left
+• Date format must be abbreviated:
+  - Example: “Sun, Feb 1”
+  - Do NOT show full weekday or year
+• Date text style:
+  - Smaller than headline
+  - Color: #6B6B6B
+
+• Headline text appears directly below date:
+  - One line max
+  - Larger font than body text
+  - Truncates with ellipsis if too long
+  - Color: #2F2F2F
+
+• Body preview text below headline:
+  - 2–3 lines max
+  - Truncates with ellipsis
+  - Color: #6B6B6B
+
+––––––––––––––––
+CARD INTERACTIONS
+––––––––––––––––
+• Tapping ANYWHERE on the card opens the full-day view
+• Swiping on photos inside the card DOES NOT open the card
+• Card tap opens a modal-style expanded view identical to the Today screen layout for that date
+
+––––––––––––––––
+EXPANDED CARD (OPEN STATE)
+––––––––––––––––
+• Background behind card blurs
+• Expanded card uses same colors and layout as Today screen
+• Header inside expanded view:
+  - Left: X button to close
+  - Right: Edit icon
+• Photo behavior inside expanded view:
+  - Swipe horizontally to cycle photos
+  - Tap photo to open FULL-SCREEN photo viewer
+• Full-screen photo viewer:
+  - Swipe left/right between photos
+  - Shows “current photo / total photos” indicator
+  - Tap X to close viewer
+
+––––––––––––––––
+EDIT MODE (FROM EXPANDED VIEW)
+––––––––––––––––
+• Edit icon enables edit mode
+• In edit mode:
+  - Photos become draggable to reorder
+  - Thumbnails support click-and-drag rearranging
+• Save button appears at bottom:
+  - Text: “Save changes”
+  - Button color: #AEBDAF
+• Exiting edit mode without saving:
+  - Show confirmation modal:
+    “Are you sure you want to leave without saving?”
+
+––––––––––––––––
+IMPORTANT CONSTRAINTS
+––––––––––––––––
+• Do NOT move images to the right side
+• Do NOT use black or dark backgrounds
+• Do NOT stack all content into one single box
+• Do NOT crop images
+• Do NOT invent new colors
+• Timeline cards must visually match the hand-drawn reference:
+  - Image left
+  - Text right
+  - Landscape cards
+  - Clean, breathable spacing
+
+Build this screen exactly as specified.
