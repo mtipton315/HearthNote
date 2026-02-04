@@ -1,0 +1,136 @@
+This prompt defines the TODAY tab for the Hearth app.
+Follow all global design rules from Prompt 1 exactly.
+Do not build Timeline or Settings in this prompt.
+
+––––––––––––––––––––
+TODAY TAB STRUCTURE
+––––––––––––––––––––
+The Today tab consists of:
+1. A fixed header
+2. A single primary day card
+3. A fixed primary action at the bottom
+
+There is only ONE day card visible on the screen at a time.
+
+––––––––––––––––––––
+HEADER LAYOUT
+––––––––––––––––––––
+• Header height: 64px (plus safe area)
+• Background color: Warm Cream (#F6F1EB)
+• Header content is vertically centered within safe area
+
+Header contents:
+• Centered date text
+  – Font: Fraunces
+  – Size: 22pt
+  – Color: Soft Charcoal (#2E2B28)
+• Calendar icon in upper right
+  – Size: 24px
+  – Padding: 16px from top and right edges
+  – Tapping opens month calendar with dots for logged days only
+
+––––––––––––––––––––
+PRIMARY DAY CARD CONTAINER
+––––––––––––––––––––
+• Card width: 100% minus 32px horizontal margin (16px each side)
+• Card top margin: 16px below header
+• Card corner radius: 16px
+• Card background: Warm Cream (#F6F1EB)
+• Card uses internal padding of 16px on all sides
+
+––––––––––––––––––––
+PRIMARY PHOTO AREA
+––––––––––––––––––––
+• Photo area spans full card width
+• Aspect ratio: 4:3
+• Rounded corners at top only (16px)
+• Displays the primary photo for the day
+
+If multiple photos exist:
+• Left and right subtle arrow indicators appear at the center edge of the photo
+• Horizontal swipe gesture cycles through photos
+• Swiping updates the active photo
+
+––––––––––––––––––––
+PHOTO THUMBNAILS
+––––––––––––––––––––
+• Thumbnails appear below the main photo only if more than one photo exists
+• Thumbnail size: 48px x 48px
+• Spacing: 8px between thumbnails
+• Thumbnails scroll horizontally if more than 5 exist
+• Tapping a thumbnail updates the main photo above
+
+––––––––––––––––––––
+TEXT ENTRY (BRAIN DUMP)
+––––––––––––––––––––
+• Text area appears below photos
+• Font: Inter
+• Font size: 16pt
+• Line height: 1.45
+• Text color: Soft Charcoal (#2E2B28)
+• Placeholder text: “What made today worth keeping?”
+
+Behavior:
+• Read-only by default
+• Supports typing and voice-to-text input
+• Voice input is triggered by a microphone icon inside the text field
+
+––––––––––––––––––––
+READ-ONLY VS EDIT MODE
+––––––––––––––––––––
+Default state: READ-ONLY
+
+Read-only:
+• Text cannot be edited
+• Photos cannot be changed
+• An Edit button appears in the upper right of the card
+
+Edit mode:
+• Activated by tapping Edit
+• Text becomes editable
+• Photos can be added, removed, or reordered
+• A primary button appears fixed at the bottom: “Save changes”
+
+––––––––––––––––––––
+PRIMARY ACTION BUTTON
+––––––––––––––––––––
+• Fixed at bottom of the screen
+• Label: “Keep this day”
+• Height: 52px
+• Corner radius: 16px
+• Background color: Quiet Moss Green (#4F6B5A)
+• Text color: Warm Cream (#F6F1EB)
+• Font: Inter Medium
+• Button is always visible when not editing
+
+––––––––––––––––––––
+EXITING & UNSAVED CHANGES
+––––––––––––––––––––
+• Expanded day view includes an X icon in the upper corner
+• Tapping X exits the expanded day
+
+If the user has unsaved edits:
+• Show a confirmation modal:
+  – “Discard changes?”
+  – Buttons: “Leave without saving” and “Go back”
+
+––––––––––––––––––––
+INTERACTION & MOTION
+––––––––––––––––––––
+• Background softly blurs when expanded
+• Animations are slow and subtle
+• No bounce, glow, or aggressive motion
+• No auto-save behavior
+
+––––––––––––––––––––
+SCOPE LIMIT
+––––––––––––––––––––
+Do not include:
+• Timeline list
+• Settings UI
+• Export or backup features
+• Reminders
+• App lock
+
+Only build the Today tab as specified above.
+Wait for the next prompt before building other tabs.
