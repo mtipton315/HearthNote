@@ -569,10 +569,12 @@ const styles = StyleSheet.create({
   titleRow: {
     height: HEADER_HEIGHT,
     justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: Spacing.lg,
   },
   titleText: {
     fontSize: 26,
+    textAlign: "center",
   },
   dateRow: {
     height: DATE_ROW_HEIGHT,
