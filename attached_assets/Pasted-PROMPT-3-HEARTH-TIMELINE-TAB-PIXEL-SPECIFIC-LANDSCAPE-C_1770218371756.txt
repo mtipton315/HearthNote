@@ -1,0 +1,105 @@
+PROMPT 3: HEARTH TIMELINE TAB (PIXEL SPECIFIC, LANDSCAPE CARDS, UNIFORM COLORS)
+
+Build the Timeline tab for the Hearth app. Follow this spec exactly. Do not improvise layouts.
+
+LOCKED COLOR SYSTEM (USE ONLY THESE):
+• Screen background: #F6F4EF
+• Card background: #EEEAE3
+• Input fields (expanded view only): #FFFFFF
+• Primary text: #2E2A26
+• Secondary text: #6F6A63
+• Icons: #5F6B5B
+• Accent button: #AEBDAF
+
+GLOBAL TIMELINE SCREEN LAYOUT:
+• Screen background = #F6F4EF
+• Top header is STATIC (does not scroll) and reads: “Timeline”
+  - Header text color #2E2A26
+  - Header area background #F6F4EF
+  - Header height 72px
+• Calendar icon in upper right in color #5F6B5B
+• The content below the header is a vertical scrolling list of timeline cards
+
+TIMELINE CARD GEOMETRY (MUST MATCH):
+Each timeline entry is ONE card with this exact shape and ratio:
+• Card is landscape, 3 wide by 2 tall proportion
+• Card width: screen width minus 32px total margin (16px left, 16px right)
+• Card height: width * (2/3)
+Example: if card width is 360px, card height must be 240px
+• Card background: #EEEAE3
+• Corner radius: 18px
+• Inner padding: 14px
+• Space between cards: 14px
+
+CARD INTERNAL LAYOUT (EXACT POSITIONS):
+The card is split into two columns:
+COLUMN A (LEFT, TEXT COLUMN) = 60% of card width
+COLUMN B (RIGHT, PHOTO COLUMN) = 40% of card width
+
+PHOTO COLUMN (RIGHT 40%):
+• Main photo sits at the top of the photo column
+• Main photo frame:
+  - width = 100% of photo column
+  - height = 70% of photo column height
+  - corner radius: 12px
+  - The image must be contained, not cropped:
+    Use aspect fit / contain so NOTHING is cut off
+    If the image aspect ratio does not match, letterbox inside the frame with #F6F4EF
+• Preview thumbnails row sits underneath the main photo
+  - Thumbnails are inside the card, directly under the main photo frame
+  - Thumbnail size: 32px x 32px
+  - Corner radius: 6px
+  - Spacing between thumbnails: 6px
+  - Show up to 4 thumbnails
+  - If more than 4 photos exist, the 4th thumbnail shows a “+N” overlay
+  - Thumbnails also must be aspect fit / contain, not cropped
+
+TEXT COLUMN (LEFT 60%):
+Inside the left column, content is stacked vertically with consistent spacing:
+1) DATE (top)
+   • Date appears INSIDE the card, aligned top-left
+   • Color: #6F6A63
+   • Font size: 14–15
+   • Example format: “Wednesday, February 4, 2026”
+2) HEADLINE (under date)
+   • Headline is a single line and slightly larger than preview text
+   • Color: #2E2A26
+   • Font size: 18
+   • Truncate with ellipsis if long
+3) BODY PREVIEW (under headline)
+   • Shows 2–3 lines max of the day’s text
+   • Color: #6F6A63
+   • Font size: 15–16
+   • Truncate with ellipsis after max lines
+
+CARD TAP BEHAVIOR:
+• Tapping anywhere on the card opens an EXPANDED DAY VIEW modal that matches the Today screen structure and styling
+• The background behind the modal blurs while retaining the cream tone (#F6F4EF)
+• Expanded day view is read-only until Edit is pressed
+• Expanded view includes:
+  - Close X in the upper left only (one close button only)
+  - Edit button in the upper right
+  - Date at top
+  - Primary photo viewer area
+  - Thumbnail row under the primary photo
+  - Headline section
+  - Day text section
+
+PHOTO FULLSCREEN BEHAVIOR (IMPORTANT):
+• In the expanded day view, tapping the primary photo opens a FULLSCREEN PHOTO VIEWER
+• Fullscreen viewer requirements:
+  - Background color #F6F4EF
+  - Close X in upper left
+  - Photos swipe horizontally (carousel)
+  - Zoom pinch enabled
+  - No cropping: show full image by default (aspect fit)
+  - Allow user to swipe through all photos for that day
+
+STRICT RULES:
+• No black, off-black, or dark mode backgrounds anywhere
+• No alternate card shapes
+• Do not place the date outside the card
+• The timeline cards must be landscape with the exact 60/40 split
+• Main photo must never be cropped
+• Thumbnails must always appear under the main photo
+• Headline must be visually larger than the body preview
