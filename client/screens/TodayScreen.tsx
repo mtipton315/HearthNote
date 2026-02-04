@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   StyleSheet,
   View,
@@ -10,6 +10,9 @@ import {
   Modal,
   KeyboardAvoidingView,
   Platform,
+  FlatList,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -71,6 +74,9 @@ export default function TodayScreen() {
   const [content, setContent] = useState(existingEntry?.content || "");
   const [photos, setPhotos] = useState<string[]>(existingEntry?.photos || []);
   const [primaryPhotoIndex, setPrimaryPhotoIndex] = useState(0);
+  const photoListRef = useRef<FlatList>(null);
+
+  const photoAreaWidth = SCREEN_WIDTH - Spacing.lg * 2 - Spacing.lg * 2;
 
   useEffect(() => {
     if (existingEntry) {
@@ -128,7 +134,27 @@ export default function TodayScreen() {
   const handleThumbnailPress = (index: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setPrimaryPhotoIndex(index);
+    photoListRef.current?.scrollToIndex({ index, animated: true });
   };
+
+  const handlePhotoScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offsetX = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offsetX / photoAreaWidth);
+    if (index !== primaryPhotoIndex && index >= 0 && index < photos.length) {
+      setPrimaryPhotoIndex(index);
+    }
+  };
+
+  const renderPhotoItem = ({ item }: { item: string }) => (
+    <View style={[styles.photoSlide, { width: photoAreaWidth }]}>
+      <Image
+        source={{ uri: item }}
+        style={styles.mainPhoto}
+        contentFit="contain"
+        transition={200}
+      />
+    </View>
+  );
 
   const handleEdit = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -337,11 +363,22 @@ export default function TodayScreen() {
                 ]}
               >
                 {photos.length > 0 ? (
-                  <Image
-                    source={{ uri: photos[primaryPhotoIndex] }}
-                    style={styles.mainPhoto}
-                    contentFit="contain"
-                    transition={200}
+                  <FlatList
+                    ref={photoListRef}
+                    data={photos}
+                    renderItem={renderPhotoItem}
+                    keyExtractor={(item, index) => `${item}-${index}`}
+                    horizontal
+                    pagingEnabled
+                    showsHorizontalScrollIndicator={false}
+                    onScroll={handlePhotoScroll}
+                    scrollEventThrottle={16}
+                    getItemLayout={(_, index) => ({
+                      length: photoAreaWidth,
+                      offset: photoAreaWidth * index,
+                      index,
+                    })}
+                    scrollEnabled={!isEditing}
                   />
                 ) : (
                   <View style={styles.emptyPhotoContent}>
@@ -515,7 +552,10 @@ export default function TodayScreen() {
       <View
         style={[
           styles.bottomAction,
-          { paddingBottom: tabBarHeight + 12 },
+          { 
+            paddingBottom: tabBarHeight + 12,
+            backgroundColor: theme.backgroundRoot,
+          },
         ]}
       >
         <Pressable
@@ -529,7 +569,7 @@ export default function TodayScreen() {
         >
           <ThemedText
             type="body"
-            style={[styles.buttonText, { color: theme.text }]}
+            style={[styles.buttonText, { color: "#FFFFFF" }]}
           >
             {isEditing ? "Save changes" : "Keep this day"}
           </ThemedText>
@@ -712,6 +752,11 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
+  photoSlide: {
+    height: PHOTO_HEIGHT,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   emptyPhotoContent: {
     alignItems: "center",
     justifyContent: "center",
@@ -819,6 +864,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
   },
   primaryButton: {
     height: 56,
