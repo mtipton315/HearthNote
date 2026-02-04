@@ -68,7 +68,8 @@ export function ExpandedDayModal({
 }: ExpandedDayModalProps) {
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
-  const { updateEntry } = useEntries();
+  const { updateEntry, deleteEntry } = useEntries();
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [headline, setHeadline] = useState("");
   const [content, setContent] = useState("");
@@ -133,6 +134,20 @@ export function ExpandedDayModal({
     
     setIsEditing(false);
     setHasChanges(false);
+  };
+
+  const handleDeletePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setShowDeleteModal(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!entry) return;
+    await deleteEntry(entry.id);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setShowDeleteModal(false);
+    setIsEditing(false);
+    onClose();
   };
 
   const handleHeadlineChange = (text: string) => {
@@ -360,13 +375,22 @@ export function ExpandedDayModal({
               <View style={styles.headerSpacer} />
               
               {isEditing ? (
-                <Pressable
-                  onPress={handleSave}
-                  style={styles.headerButton}
-                  testID="expanded-modal-save"
-                >
-                  <ThemedText style={styles.saveText}>Save</ThemedText>
-                </Pressable>
+                <View style={styles.headerActions}>
+                  <Pressable
+                    onPress={handleDeletePress}
+                    style={styles.headerButton}
+                    testID="expanded-modal-delete"
+                  >
+                    <Feather name="trash-2" size={20} color={COLORS.danger} />
+                  </Pressable>
+                  <Pressable
+                    onPress={handleSave}
+                    style={styles.headerButton}
+                    testID="expanded-modal-save"
+                  >
+                    <ThemedText style={styles.saveText}>Save</ThemedText>
+                  </Pressable>
+                </View>
               ) : (
                 <Pressable
                   onPress={handleEdit}
@@ -494,6 +518,39 @@ export function ExpandedDayModal({
           onClose={handlePhotoViewerClose}
         />
       ) : null}
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        visible={showDeleteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeleteModal(false)}
+      >
+        <View style={styles.deleteModalOverlay}>
+          <View style={styles.deleteModalContent}>
+            <ThemedText style={styles.deleteModalTitle}>
+              Delete this day?
+            </ThemedText>
+            <ThemedText style={styles.deleteModalBody}>
+              This will permanently remove all content for this day.
+            </ThemedText>
+            <View style={styles.deleteModalButtons}>
+              <Pressable
+                style={[styles.deleteModalButton, styles.cancelButton]}
+                onPress={() => setShowDeleteModal(false)}
+              >
+                <ThemedText style={styles.cancelButtonText}>Cancel</ThemedText>
+              </Pressable>
+              <Pressable
+                style={[styles.deleteModalButton, styles.confirmDeleteButton]}
+                onPress={handleConfirmDelete}
+              >
+                <ThemedText style={styles.confirmDeleteText}>Delete</ThemedText>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Modal>
   );
 }
@@ -530,6 +587,10 @@ const styles = StyleSheet.create({
   },
   headerSpacer: {
     flex: 1,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
   },
   saveText: {
     fontSize: 16,
@@ -692,5 +753,61 @@ const styles = StyleSheet.create({
   contentInput: {
     minHeight: 120,
     paddingTop: 14,
+  },
+  deleteModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 32,
+  },
+  deleteModalContent: {
+    backgroundColor: COLORS.background,
+    borderRadius: 20,
+    padding: 24,
+    width: "100%",
+    maxWidth: 320,
+  },
+  deleteModalTitle: {
+    fontSize: 18,
+    fontFamily: Fonts.serif.regular,
+    color: COLORS.primaryText,
+    textAlign: "center",
+    marginBottom: 12,
+  },
+  deleteModalBody: {
+    fontSize: 14,
+    fontFamily: Fonts.sans.regular,
+    color: COLORS.secondaryText,
+    textAlign: "center",
+    marginBottom: 24,
+    lineHeight: 20,
+  },
+  deleteModalButtons: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  deleteModalButton: {
+    flex: 1,
+    height: 48,
+    borderRadius: 14,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  cancelButton: {
+    backgroundColor: COLORS.cardBackground,
+  },
+  confirmDeleteButton: {
+    backgroundColor: COLORS.danger,
+  },
+  cancelButtonText: {
+    fontSize: 16,
+    fontFamily: Fonts.sans.medium,
+    color: COLORS.primaryText,
+  },
+  confirmDeleteText: {
+    fontSize: 16,
+    fontFamily: Fonts.sans.medium,
+    color: "#FFFFFF",
   },
 });

@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/ThemedText";
@@ -27,7 +26,7 @@ const HEADER_HEIGHT = 72;
 export default function TimelineScreen() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
-  const { entries, isLoading, refreshEntries, getDatesWithEntries, getEntryById, deleteEntry } = useEntries();
+  const { entries, isLoading, refreshEntries, getDatesWithEntries, getEntryById } = useEntries();
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const flatListRef = useRef<FlatList>(null);
@@ -66,10 +65,6 @@ export default function TimelineScreen() {
     setSelectedEntry(null);
   };
 
-  const handleDeleteEntry = async (entryId: string) => {
-    await deleteEntry(entryId);
-  };
-
   const datesWithEntries = getDatesWithEntries();
 
   const renderItem = ({ item, index }: { item: Entry; index: number }) => (
@@ -77,7 +72,6 @@ export default function TimelineScreen() {
       <TimelineCard 
         entry={item} 
         onPress={() => handleOpenEntry(item.id)} 
-        onDelete={() => handleDeleteEntry(item.id)}
       />
     </Animated.View>
   );
@@ -91,7 +85,7 @@ export default function TimelineScreen() {
   );
 
   return (
-    <GestureHandlerRootView style={styles.container}>
+    <View style={styles.container}>
       {/* Static Header */}
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerContent}>
@@ -157,7 +151,7 @@ export default function TimelineScreen() {
         entry={selectedEntry}
         onClose={handleCloseExpandedModal}
       />
-    </GestureHandlerRootView>
+    </View>
   );
 }
 
