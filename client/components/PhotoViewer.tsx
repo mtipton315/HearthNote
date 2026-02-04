@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
   View,
@@ -21,20 +21,19 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
-  runOnJS,
 } from "react-native-reanimated";
 
 const COLORS = {
   background: "#F6F4EF",
   icon: "#5F6B5B",
-  text: "#2E2A26",
+  text: "#2F2F2F",
 };
 
 interface PhotoViewerProps {
   visible: boolean;
   photos: string[];
   initialIndex?: number;
-  onClose: () => void;
+  onClose: (finalIndex: number) => void;
 }
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
@@ -132,12 +131,25 @@ export function PhotoViewer({
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const flatListRef = useRef<FlatList>(null);
 
+  useEffect(() => {
+    if (visible) {
+      setCurrentIndex(initialIndex);
+      setTimeout(() => {
+        flatListRef.current?.scrollToIndex({ index: initialIndex, animated: false });
+      }, 100);
+    }
+  }, [visible, initialIndex]);
+
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = event.nativeEvent.contentOffset.x;
     const index = Math.round(offsetX / SCREEN_WIDTH);
     if (index !== currentIndex && index >= 0 && index < photos.length) {
       setCurrentIndex(index);
     }
+  };
+
+  const handleClose = () => {
+    onClose(currentIndex);
   };
 
   const renderItem = ({ item }: { item: string }) => (
@@ -151,14 +163,14 @@ export function PhotoViewer({
       visible={visible}
       animationType="fade"
       transparent={false}
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
         <View style={[styles.container, { paddingTop: insets.top }]}>
           {/* Header */}
           <View style={styles.header}>
             <Pressable
-              onPress={onClose}
+              onPress={handleClose}
               style={styles.closeButton}
               testID="photo-viewer-close"
             >
@@ -183,7 +195,6 @@ export function PhotoViewer({
             showsHorizontalScrollIndicator={false}
             onScroll={handleScroll}
             scrollEventThrottle={16}
-            initialScrollIndex={initialIndex}
             getItemLayout={(_, index) => ({
               length: SCREEN_WIDTH,
               offset: SCREEN_WIDTH * index,

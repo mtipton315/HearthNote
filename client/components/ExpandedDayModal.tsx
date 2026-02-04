@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   View,
@@ -9,6 +9,10 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  FlatList,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
+  useWindowDimensions,
 } from "react-native";
 import { Image } from "expo-image";
 import { Feather } from "@expo/vector-icons";
@@ -40,6 +44,7 @@ interface ExpandedDayModalProps {
 const PHOTO_BORDER_RADIUS = 12;
 const THUMBNAIL_SIZE = 48;
 const THUMBNAIL_RADIUS = 8;
+const MODAL_HORIZONTAL_MARGIN = 16;
 
 function formatDisplayDate(dateStr: string): string {
   const date = new Date(dateStr + "T12:00:00");
@@ -58,13 +63,17 @@ export function ExpandedDayModal({
   onClose,
 }: ExpandedDayModalProps) {
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
   const { updateEntry } = useEntries();
   const [isEditing, setIsEditing] = useState(false);
   const [headline, setHeadline] = useState("");
   const [content, setContent] = useState("");
   const [hasChanges, setHasChanges] = useState(false);
-  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
+  const [showPhotoViewer, setShowPhotoViewer] = useState(false);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const photoListRef = useRef<FlatList>(null);
+
+  const photoAreaWidth = screenWidth - MODAL_HORIZONTAL_MARGIN * 2 - 40;
 
   useEffect(() => {
     if (entry) {
@@ -72,6 +81,7 @@ export function ExpandedDayModal({
       setContent(entry.content || "");
       setHasChanges(false);
       setIsEditing(false);
+      setCurrentPhotoIndex(0);
     }
   }, [entry, visible]);
 
@@ -123,19 +133,48 @@ export function ExpandedDayModal({
     setHasChanges(true);
   };
 
-  const handlePhotoPress = (index: number) => {
+  const handlePhotoPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setSelectedPhotoIndex(index);
+    setShowPhotoViewer(true);
+  };
+
+  const handlePhotoViewerClose = (finalIndex: number) => {
+    setCurrentPhotoIndex(finalIndex);
+    setShowPhotoViewer(false);
+    setTimeout(() => {
+      photoListRef.current?.scrollToIndex({ index: finalIndex, animated: false });
+    }, 100);
+  };
+
+  const handlePhotoScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offsetX = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offsetX / photoAreaWidth);
+    if (index !== currentPhotoIndex && index >= 0 && index < (entry?.photos?.length || 0)) {
+      setCurrentPhotoIndex(index);
+    }
   };
 
   const handleThumbnailPress = (index: number) => {
     setCurrentPhotoIndex(index);
+    photoListRef.current?.scrollToIndex({ index, animated: true });
   };
 
   if (!entry) return null;
 
   const hasPhotos = entry.photos && entry.photos.length > 0;
-  const currentPhoto = hasPhotos ? entry.photos[currentPhotoIndex] : null;
+
+  const renderPhotoItem = ({ item }: { item: string }) => (
+    <Pressable
+      onPress={handlePhotoPress}
+      style={[styles.photoSlide, { width: photoAreaWidth }]}
+    >
+      <Image
+        source={{ uri: item }}
+        style={styles.mainPhoto}
+        contentFit="contain"
+      />
+    </Pressable>
+  );
 
   return (
     <Modal
@@ -199,19 +238,27 @@ export function ExpandedDayModal({
                 {formatDisplayDate(entry.date)}
               </ThemedText>
 
-              {/* Photo Area */}
+              {/* Photo Area with Swipe */}
               {hasPhotos ? (
                 <View style={styles.photoSection}>
-                  <Pressable
-                    onPress={() => handlePhotoPress(currentPhotoIndex)}
-                    style={styles.mainPhotoContainer}
-                  >
-                    <Image
-                      source={{ uri: currentPhoto || "" }}
-                      style={styles.mainPhoto}
-                      contentFit="contain"
+                  <View style={styles.mainPhotoContainer}>
+                    <FlatList
+                      ref={photoListRef}
+                      data={entry.photos}
+                      renderItem={renderPhotoItem}
+                      keyExtractor={(_, index) => index.toString()}
+                      horizontal
+                      pagingEnabled
+                      showsHorizontalScrollIndicator={false}
+                      onScroll={handlePhotoScroll}
+                      scrollEventThrottle={16}
+                      getItemLayout={(_, index) => ({
+                        length: photoAreaWidth,
+                        offset: photoAreaWidth * index,
+                        index,
+                      })}
                     />
-                  </Pressable>
+                  </View>
 
                   {entry.photos.length > 1 ? (
                     <View style={styles.thumbnailRow}>
@@ -279,12 +326,12 @@ export function ExpandedDayModal({
       </BlurView>
 
       {/* Fullscreen Photo Viewer */}
-      {selectedPhotoIndex !== null && hasPhotos ? (
+      {showPhotoViewer && hasPhotos ? (
         <PhotoViewer
           visible={true}
           photos={entry.photos}
-          initialIndex={selectedPhotoIndex}
-          onClose={() => setSelectedPhotoIndex(null)}
+          initialIndex={currentPhotoIndex}
+          onClose={handlePhotoViewerClose}
         />
       ) : null}
     </Modal>
@@ -302,7 +349,7 @@ const styles = StyleSheet.create({
   modalContent: {
     flex: 1,
     backgroundColor: COLORS.cardBackground,
-    marginHorizontal: 16,
+    marginHorizontal: MODAL_HORIZONTAL_MARGIN,
     borderRadius: 22,
     overflow: "hidden",
   },
@@ -352,6 +399,11 @@ const styles = StyleSheet.create({
     borderRadius: PHOTO_BORDER_RADIUS,
     overflow: "hidden",
     backgroundColor: COLORS.background,
+  },
+  photoSlide: {
+    aspectRatio: 4 / 3,
+    justifyContent: "center",
+    alignItems: "center",
   },
   mainPhoto: {
     width: "100%",
