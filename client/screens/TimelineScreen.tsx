@@ -2,8 +2,6 @@ import React, { useMemo, useState, useRef, useEffect } from "react";
 import { StyleSheet, View, FlatList, RefreshControl, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import { useNavigation } from "@react-navigation/native";
-import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
@@ -11,22 +9,25 @@ import * as Haptics from "expo-haptics";
 import { ThemedText } from "@/components/ThemedText";
 import { TimelineCard } from "@/components/TimelineCard";
 import { CalendarModal } from "@/components/CalendarModal";
-import { useTheme } from "@/hooks/useTheme";
+import { ExpandedDayModal } from "@/components/ExpandedDayModal";
 import { useEntries, Entry } from "@/context/EntriesContext";
-import { Spacing, Fonts } from "@/constants/theme";
-import { RootStackParamList } from "@/navigation/RootStackNavigator";
+import { Fonts } from "@/constants/theme";
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+const COLORS = {
+  background: "#F6F4EF",
+  primaryText: "#2E2A26",
+  secondaryText: "#6F6A63",
+  icon: "#5F6B5B",
+};
 
-const HEADER_HEIGHT = 64;
+const HEADER_HEIGHT = 72;
 
 export default function TimelineScreen() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
-  const { theme } = useTheme();
-  const navigation = useNavigation<NavigationProp>();
-  const { entries, isLoading, refreshEntries, getDatesWithEntries } = useEntries();
+  const { entries, isLoading, refreshEntries, getDatesWithEntries, getEntryById } = useEntries();
   const [showCalendar, setShowCalendar] = useState(false);
+  const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const flatListRef = useRef<FlatList>(null);
 
   const sortedEntries = useMemo(() => {
@@ -44,14 +45,23 @@ export default function TimelineScreen() {
   }, []);
 
   const handleOpenEntry = (entryId: string) => {
-    navigation.navigate("EntryDetail", { entryId });
+    const entry = getEntryById(entryId);
+    if (entry) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setSelectedEntry(entry);
+    }
   };
 
   const handleSelectDate = (date: string) => {
     const entry = entries.find(e => e.date === date);
     if (entry) {
-      navigation.navigate("EntryDetail", { entryId: entry.id });
+      setSelectedEntry(entry);
     }
+    setShowCalendar(false);
+  };
+
+  const handleCloseExpandedModal = () => {
+    setSelectedEntry(null);
   };
 
   const datesWithEntries = getDatesWithEntries();
@@ -64,30 +74,20 @@ export default function TimelineScreen() {
 
   const renderEmptyComponent = () => (
     <View style={styles.emptyContainer}>
-      <ThemedText
-        type="body"
-        style={[styles.emptyText, { color: theme.textSecondary }]}
-      >
+      <ThemedText style={styles.emptyText}>
         Your timeline will grow as you keep days.
       </ThemedText>
     </View>
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
-      <View
-        style={[
-          styles.header,
-          {
-            paddingTop: insets.top,
-            backgroundColor: theme.backgroundRoot,
-          },
-        ]}
-      >
+    <View style={styles.container}>
+      {/* Static Header */}
+      <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerContent}>
           <View style={styles.headerSpacer} />
           <Animated.View entering={FadeIn.duration(400)}>
-            <ThemedText type="h4" serif style={styles.headerTitle}>
+            <ThemedText style={styles.headerTitle}>
               Timeline
             </ThemedText>
           </Animated.View>
@@ -97,12 +97,14 @@ export default function TimelineScreen() {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setShowCalendar(true);
             }}
+            testID="timeline-calendar-button"
           >
-            <Feather name="calendar" size={24} color={theme.text} />
+            <Feather name="calendar" size={22} color={COLORS.icon} />
           </Pressable>
         </View>
       </View>
 
+      {/* Timeline List */}
       <FlatList
         ref={flatListRef}
         data={sortedEntries}
@@ -111,9 +113,7 @@ export default function TimelineScreen() {
         ListEmptyComponent={renderEmptyComponent}
         contentContainerStyle={[
           styles.content,
-          {
-            paddingBottom: tabBarHeight + Spacing["2xl"],
-          },
+          { paddingBottom: tabBarHeight + 24 },
           sortedEntries.length === 0 && styles.emptyContent,
         ]}
         scrollIndicatorInsets={{ bottom: insets.bottom }}
@@ -122,7 +122,7 @@ export default function TimelineScreen() {
           <RefreshControl
             refreshing={isLoading}
             onRefresh={refreshEntries}
-            tintColor={theme.textSecondary}
+            tintColor={COLORS.secondaryText}
           />
         }
         onContentSizeChange={() => {
@@ -132,12 +132,20 @@ export default function TimelineScreen() {
         }}
       />
 
+      {/* Calendar Modal */}
       <CalendarModal
         visible={showCalendar}
         onClose={() => setShowCalendar(false)}
         onSelectDate={handleSelectDate}
         datesWithEntries={datesWithEntries}
         selectedDate=""
+      />
+
+      {/* Expanded Day Modal */}
+      <ExpandedDayModal
+        visible={selectedEntry !== null}
+        entry={selectedEntry}
+        onClose={handleCloseExpandedModal}
       />
     </View>
   );
@@ -146,34 +154,37 @@ export default function TimelineScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: COLORS.background,
   },
   header: {
-    height: HEADER_HEIGHT,
+    backgroundColor: COLORS.background,
     zIndex: 10,
   },
   headerContent: {
-    flex: 1,
+    height: HEADER_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: 16,
   },
   headerSpacer: {
-    width: 40,
+    width: 44,
   },
   headerTitle: {
-    textAlign: "center",
     fontSize: 22,
+    color: COLORS.primaryText,
+    fontFamily: Fonts.serif.regular,
+    textAlign: "center",
   },
   calendarButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
   content: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
+    paddingHorizontal: 0,
+    paddingTop: 16,
   },
   emptyContent: {
     flexGrow: 1,
@@ -183,11 +194,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: Spacing["3xl"],
+    paddingHorizontal: 48,
   },
   emptyText: {
     textAlign: "center",
     lineHeight: 24,
+    fontSize: 16,
+    color: COLORS.secondaryText,
     fontFamily: Fonts.sans.regular,
   },
 });
