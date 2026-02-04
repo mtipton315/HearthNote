@@ -101,7 +101,7 @@ export default function TodayScreen() {
 
   const handleAddPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       allowsMultipleSelection: true,
       quality: 0.8,
     });
@@ -279,11 +279,20 @@ export default function TodayScreen() {
           >
             {/* Edit/Close Button */}
             {isEditing ? (
-              <Pressable style={styles.cardHeaderButton} onPress={handleCancelEdit}>
+              <Pressable 
+                style={styles.cardHeaderButton} 
+                onPress={handleCancelEdit}
+                testID="close-edit-button"
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
                 <Feather name="x" size={22} color={theme.textSecondary} />
               </Pressable>
             ) : existingEntry ? (
-              <Pressable style={styles.cardHeaderButton} onPress={handleEdit}>
+              <Pressable 
+                style={styles.cardHeaderButton} 
+                onPress={handleEdit}
+                testID="edit-button"
+              >
                 <ThemedText
                   type="small"
                   style={[styles.editText, { color: theme.accent }]}
@@ -607,9 +616,9 @@ const styles = StyleSheet.create({
   },
   cardHeaderButton: {
     position: "absolute",
-    top: Spacing.lg,
-    right: Spacing.lg,
-    zIndex: 20,
+    top: Spacing.sm,
+    right: Spacing.sm,
+    zIndex: 100,
     minWidth: 44,
     minHeight: 44,
     alignItems: "center",
@@ -620,7 +629,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   photoModule: {
-    marginTop: 28,
+    marginTop: 44,
   },
   photoContainer: {
     height: PHOTO_HEIGHT,
