@@ -22,6 +22,7 @@ import { queryClient } from "@/lib/query-client";
 import RootStackNavigator from "@/navigation/RootStackNavigator";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { EntriesProvider } from "@/context/EntriesContext";
+import { SettingsProvider } from "@/context/SettingsContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -46,8 +47,9 @@ export default function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <EntriesProvider>
-          <SafeAreaProvider>
+        <SettingsProvider>
+          <EntriesProvider>
+            <SafeAreaProvider>
             <GestureHandlerRootView style={styles.root}>
               <KeyboardProvider>
                 <NavigationContainer>
@@ -56,8 +58,9 @@ export default function App() {
                 <StatusBar style="dark" />
               </KeyboardProvider>
             </GestureHandlerRootView>
-          </SafeAreaProvider>
-        </EntriesProvider>
+            </SafeAreaProvider>
+          </EntriesProvider>
+        </SettingsProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );

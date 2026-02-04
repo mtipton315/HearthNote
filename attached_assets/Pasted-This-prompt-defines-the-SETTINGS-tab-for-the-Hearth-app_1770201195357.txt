@@ -1,0 +1,179 @@
+This prompt defines the SETTINGS tab for the Hearth app.
+Follow all global design, spacing, typography, and interaction rules from Prompt 1.
+Do not modify Today or Timeline behavior.
+
+––––––––––––––––––––
+SETTINGS TAB STRUCTURE
+––––––––––––––––––––
+The Settings tab consists of:
+1. A fixed header
+2. A vertically scrollable list of settings sections
+
+The Settings tab is calm, utilitarian, and visually quiet.
+No animations beyond simple transitions.
+No decorative elements.
+
+––––––––––––––––––––
+HEADER LAYOUT
+––––––––––––––––––––
+• Header height: 64px (plus safe area)
+• Background color: Warm Cream (#F6F1EB)
+• Header content is vertically centered within safe area
+
+Header contents:
+• Title text: “Settings”
+  – Font: Fraunces
+  – Size: 22pt
+  – Color: Soft Charcoal (#2E2B28)
+  – Centered horizontally
+
+––––––––––––––––––––
+SETTINGS LIST CONTAINER
+––––––––––––––––––––
+• Full-width vertical scroll view
+• Horizontal padding: 16px
+• Top margin: 16px below header
+• Bottom padding: 24px above tab bar
+
+Each settings section is visually grouped.
+
+––––––––––––––––––––
+SECTION LAYOUT RULES
+––––––––––––––––––––
+• Section title appears above its items
+• Section title font: Inter Medium
+• Section title size: 13pt
+• Section title color: Muted Clay (#8A7F74)
+• Section spacing: 24px above and below each section
+
+Each setting item:
+• Full-width row
+• Minimum row height: 52px
+• Vertical padding: 12px
+• Divider line below each row at low opacity
+
+––––––––––––––––––––
+ACCOUNT SECTION
+––––––––––––––––––––
+Section title: “Account”
+
+Items:
+1. Your name
+   • Editable text field
+   • Displays the user’s name for in-app use only
+   • Text uses Inter 16pt
+
+––––––––––––––––––––
+PRIVACY & SECURITY SECTION
+––––––––––––––––––––
+Section title: “Privacy & Security”
+
+Items:
+1. App Lock
+   • Toggle switch
+   • Default: OFF
+   • Enables device authentication (Face ID / passcode)
+
+2. Require lock on launch
+   • Toggle switch
+   • Default: OFF
+   • Visible only when App Lock is enabled
+
+––––––––––––––––––––
+BACKUPS SECTION
+––––––––––––––––––––
+Section title: “Backups”
+
+Items:
+1. Back up to iCloud
+   • Toggle switch
+   • Default: OFF
+   • Subtext below label:
+     “Keeps your days safe and available on new devices.”
+
+2. Restore from iCloud
+   • Button-style row
+   • Disabled unless iCloud backup is enabled
+
+––––––––––––––––––––
+REMINDERS SECTION
+––––––––––––––––––––
+Section title: “Reminders”
+
+Items:
+1. Daily reminder
+   • Toggle switch
+   • Default: OFF
+
+2. Reminder time
+   • Time picker row
+   • Visible only when Daily reminder is enabled
+
+––––––––––––––––––––
+DATA SECTION
+––––––––––––––––––––
+Section title: “Data”
+
+Items:
+1. Export your data
+   • Button-style row
+   • Opens a modal with two options:
+     – Export as ZIP (includes all entries and photos)
+     – Export as PDF (one day per page)
+
+2. Delete all data
+   • Button-style row
+   • Text color: Muted Clay (#8A7F74)
+   • On tap, show confirmation modal:
+     “This will permanently delete all stored days.”
+     Buttons: Cancel / Delete
+
+––––––––––––––––––––
+EXPERIENCE SECTION
+––––––––––––––––––––
+Section title: “Experience”
+
+Items:
+1. Show calendar dots
+   • Toggle switch
+   • Default: ON
+   • Subtext:
+     “Shows which days have entries.”
+
+2. Start on
+   • Segmented control
+   • Options:
+     – Today (default)
+     – Timeline
+
+––––––––––––––––––––
+ABOUT SECTION
+––––––––––––––––––––
+Section title: “About”
+
+Items:
+1. Version
+   • Static text displaying app version
+
+2. Privacy policy
+   • Opens privacy policy page
+
+3. Contact support
+   • Opens email composer
+
+4. Copyright
+   • Static text:
+     “© Hearth”
+
+––––––––––––––––––––
+SCOPE LIMIT
+––––––––––––––––––––
+Do not include:
+• Creation flows
+• Timeline content
+• Calendar UI
+• Editing interfaces
+• Ads
+• Analytics
+
+Only build the Settings tab exactly as defined above.

@@ -20,6 +20,7 @@ interface EntriesContextType {
   getEntryById: (id: string) => Entry | undefined;
   refreshEntries: () => Promise<void>;
   getDatesWithEntries: () => string[];
+  clearAllEntries: () => Promise<void>;
 }
 
 const EntriesContext = createContext<EntriesContextType | undefined>(undefined);
@@ -123,6 +124,11 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     await loadEntries();
   };
 
+  const clearAllEntries = async () => {
+    setEntries([]);
+    await AsyncStorage.removeItem(ENTRIES_STORAGE_KEY);
+  };
+
   return (
     <EntriesContext.Provider
       value={{
@@ -135,6 +141,7 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
         getEntryById,
         refreshEntries,
         getDatesWithEntries,
+        clearAllEntries,
       }}
     >
       {children}

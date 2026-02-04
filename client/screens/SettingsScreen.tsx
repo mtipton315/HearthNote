@@ -1,135 +1,538 @@
-import React, { useState } from "react";
-import { StyleSheet, View, Image, Switch, Alert, ScrollView } from "react-native";
+import React, { useState, useCallback } from "react";
+import {
+  StyleSheet,
+  View,
+  ScrollView,
+  Pressable,
+  Switch,
+  TextInput,
+  Alert,
+  Linking,
+  Modal,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import Animated, { FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
-import { SettingsSection } from "@/components/SettingsSection";
-import { SettingsRow } from "@/components/SettingsRow";
 import { useTheme } from "@/hooks/useTheme";
+import { useSettings } from "@/context/SettingsContext";
 import { useEntries } from "@/context/EntriesContext";
-import { Spacing, BorderRadius } from "@/constants/theme";
+import { Spacing, BorderRadius, Fonts } from "@/constants/theme";
+
+const HEADER_HEIGHT = 64;
+const APP_VERSION = "1.0.0";
+
+interface SettingRowProps {
+  label: string;
+  subtext?: string;
+  rightElement?: React.ReactNode;
+  onPress?: () => void;
+  destructive?: boolean;
+  disabled?: boolean;
+  showDivider?: boolean;
+}
+
+function SettingRow({
+  label,
+  subtext,
+  rightElement,
+  onPress,
+  destructive,
+  disabled,
+  showDivider = true,
+}: SettingRowProps) {
+  const { theme } = useTheme();
+
+  return (
+    <Pressable
+      style={[
+        styles.row,
+        showDivider && { borderBottomColor: theme.divider, borderBottomWidth: 1 },
+      ]}
+      onPress={onPress}
+      disabled={!onPress || disabled}
+    >
+      <View style={styles.rowContent}>
+        <ThemedText
+          type="body"
+          style={[
+            styles.rowLabel,
+            destructive && { color: theme.textSecondary },
+            disabled && { opacity: 0.5 },
+          ]}
+        >
+          {label}
+        </ThemedText>
+        {subtext ? (
+          <ThemedText
+            type="caption"
+            style={[styles.rowSubtext, { color: theme.textSecondary }]}
+          >
+            {subtext}
+          </ThemedText>
+        ) : null}
+      </View>
+      {rightElement ? (
+        <View style={[disabled && { opacity: 0.5 }]}>{rightElement}</View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+interface SettingSectionProps {
+  title: string;
+  children: React.ReactNode;
+}
+
+function SettingSection({ title, children }: SettingSectionProps) {
+  const { theme } = useTheme();
+
+  return (
+    <View style={styles.section}>
+      <ThemedText
+        type="caption"
+        style={[styles.sectionTitle, { color: theme.textSecondary }]}
+      >
+        {title.toUpperCase()}
+      </ThemedText>
+      <View
+        style={[
+          styles.sectionContent,
+          { backgroundColor: theme.card, borderColor: theme.cardBorder },
+        ]}
+      >
+        {children}
+      </View>
+    </View>
+  );
+}
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
-  const { entries } = useEntries();
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const { settings, updateSettings } = useSettings();
+  const { entries, clearAllEntries } = useEntries();
 
-  const handleToggleNotifications = (value: boolean) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setNotificationsEnabled(value);
-  };
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
-  const handleAbout = () => {
+  const handleToggle = useCallback(
+    (key: keyof typeof settings, value: boolean) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      updateSettings({ [key]: value });
+    },
+    [updateSettings]
+  );
+
+  const handleNameChange = useCallback(
+    (name: string) => {
+      updateSettings({ userName: name });
+    },
+    [updateSettings]
+  );
+
+  const handleSelectTime = useCallback(
+    (hours: number, minutes: number) => {
+      updateSettings({
+        reminderTime: `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`,
+      });
+      setShowTimePicker(false);
+    },
+    [updateSettings]
+  );
+
+  const handleExportData = useCallback(() => {
+    Alert.alert("Export your data", "Choose an export format", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Export as ZIP",
+        onPress: () => {
+          Alert.alert(
+            "Export Started",
+            "Your data will be exported as a ZIP file."
+          );
+        },
+      },
+      {
+        text: "Export as PDF",
+        onPress: () => {
+          Alert.alert(
+            "Export Started",
+            "Your data will be exported as a PDF."
+          );
+        },
+      },
+    ]);
+  }, []);
+
+  const handleDeleteAllData = useCallback(() => {
     Alert.alert(
-      "Hearth",
-      "Version 1.0.0\n\nA private, offline-first memory and journaling app.\n\nYour data stays on your device.",
-      [{ text: "OK" }]
+      "Delete all data",
+      "This will permanently delete all stored days.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            clearAllEntries();
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          },
+        },
+      ]
     );
-  };
+  }, [clearAllEntries]);
 
-  const handlePrivacy = () => {
-    Alert.alert(
-      "Privacy",
-      "Hearth is designed with your privacy in mind.\n\n• All data is stored locally on your device\n• No data is sent to external servers\n• No analytics or tracking\n• You own all of your data",
-      [{ text: "OK" }]
-    );
+  const handleContactSupport = useCallback(() => {
+    Linking.openURL("mailto:support@hearth.app?subject=Hearth%20Support%20Request");
+  }, []);
+
+  const handlePrivacyPolicy = useCallback(() => {
+    Linking.openURL("https://hearth.app/privacy");
+  }, []);
+
+  const formatTime = (timeStr: string) => {
+    const [hours, minutes] = timeStr.split(":").map(Number);
+    const date = new Date();
+    date.setHours(hours, minutes);
+    return date.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
   };
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: insets.top + Spacing["2xl"],
-          paddingBottom: tabBarHeight + Spacing.xl,
-        },
-      ]}
-      showsVerticalScrollIndicator={false}
-    >
-      <Animated.View
-        entering={FadeInDown.duration(400)}
-        style={styles.profileSection}
+    <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            paddingTop: insets.top,
+            backgroundColor: theme.backgroundRoot,
+          },
+        ]}
       >
-        <View
-          style={[
-            styles.avatarContainer,
-            { backgroundColor: theme.backgroundSecondary },
-          ]}
-        >
-          <Image
-            source={require("../../assets/images/default-avatar.png")}
-            style={styles.avatar}
-            resizeMode="cover"
-          />
+        <View style={styles.headerContent}>
+          <Animated.View entering={FadeIn.duration(400)}>
+            <ThemedText type="h4" serif style={styles.headerTitle}>
+              Settings
+            </ThemedText>
+          </Animated.View>
         </View>
-        <ThemedText type="h3" serif style={styles.greeting}>
-          Your Journal
-        </ThemedText>
-        <ThemedText
-          type="body"
-          style={[styles.entriesCount, { color: theme.textSecondary }]}
-        >
-          {entries.length} {entries.length === 1 ? "entry" : "entries"} recorded
-        </ThemedText>
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={FadeInDown.delay(100).duration(400)}>
-        <SettingsSection title="Preferences">
-          <SettingsRow
-            label="Daily Reminder"
-            icon="bell"
-            showChevron={false}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: tabBarHeight + Spacing["2xl"] },
+        ]}
+        showsVerticalScrollIndicator={false}
+        scrollIndicatorInsets={{ bottom: insets.bottom }}
+      >
+        <SettingSection title="Account">
+          <SettingRow
+            label="Your name"
+            showDivider={false}
             rightElement={
-              <Switch
-                value={notificationsEnabled}
-                onValueChange={handleToggleNotifications}
-                trackColor={{
-                  false: theme.backgroundSecondary,
-                  true: theme.accent,
-                }}
-                thumbColor={theme.buttonText}
+              <TextInput
+                style={[styles.textInput, { color: theme.text }]}
+                value={settings.userName}
+                onChangeText={handleNameChange}
+                placeholder="Enter your name"
+                placeholderTextColor={theme.textSecondary}
               />
             }
           />
-        </SettingsSection>
-      </Animated.View>
+        </SettingSection>
 
-      <Animated.View entering={FadeInDown.delay(200).duration(400)}>
-        <SettingsSection title="About">
-          <SettingsRow
-            label="About Hearth"
-            icon="info"
-            onPress={handleAbout}
+        <SettingSection title="Privacy & Security">
+          <SettingRow
+            label="App Lock"
+            rightElement={
+              <Switch
+                value={settings.appLockEnabled}
+                onValueChange={(v) => handleToggle("appLockEnabled", v)}
+                trackColor={{ false: theme.divider, true: theme.accent }}
+              />
+            }
           />
-          <View
-            style={[styles.divider, { backgroundColor: theme.cardBorder }]}
-          />
-          <SettingsRow
-            label="Privacy"
-            icon="shield"
-            onPress={handlePrivacy}
-          />
-        </SettingsSection>
-      </Animated.View>
+          {settings.appLockEnabled ? (
+            <SettingRow
+              label="Require lock on launch"
+              showDivider={false}
+              rightElement={
+                <Switch
+                  value={settings.requireLockOnLaunch}
+                  onValueChange={(v) => handleToggle("requireLockOnLaunch", v)}
+                  trackColor={{ false: theme.divider, true: theme.accent }}
+                />
+              }
+            />
+          ) : null}
+        </SettingSection>
 
-      <Animated.View
-        entering={FadeInDown.delay(300).duration(400)}
-        style={styles.footer}
+        <SettingSection title="Backups">
+          <SettingRow
+            label="Back up to iCloud"
+            subtext="Keeps your days safe and available on new devices."
+            rightElement={
+              <Switch
+                value={settings.iCloudBackupEnabled}
+                onValueChange={(v) => handleToggle("iCloudBackupEnabled", v)}
+                trackColor={{ false: theme.divider, true: theme.accent }}
+              />
+            }
+          />
+          <SettingRow
+            label="Restore from iCloud"
+            showDivider={false}
+            disabled={!settings.iCloudBackupEnabled}
+            onPress={
+              settings.iCloudBackupEnabled
+                ? () => Alert.alert("Restore", "Checking for backups...")
+                : undefined
+            }
+            rightElement={
+              <ThemedText
+                type="caption"
+                style={{ color: theme.accent, opacity: settings.iCloudBackupEnabled ? 1 : 0.5 }}
+              >
+                Restore
+              </ThemedText>
+            }
+          />
+        </SettingSection>
+
+        <SettingSection title="Reminders">
+          <SettingRow
+            label="Daily reminder"
+            rightElement={
+              <Switch
+                value={settings.dailyReminderEnabled}
+                onValueChange={(v) => handleToggle("dailyReminderEnabled", v)}
+                trackColor={{ false: theme.divider, true: theme.accent }}
+              />
+            }
+          />
+          {settings.dailyReminderEnabled ? (
+            <SettingRow
+              label="Reminder time"
+              showDivider={false}
+              onPress={() => setShowTimePicker(true)}
+              rightElement={
+                <ThemedText type="body" style={{ color: theme.accent }}>
+                  {formatTime(settings.reminderTime)}
+                </ThemedText>
+              }
+            />
+          ) : null}
+        </SettingSection>
+
+        <SettingSection title="Data">
+          <SettingRow
+            label="Export your data"
+            onPress={handleExportData}
+            rightElement={
+              <ThemedText type="caption" style={{ color: theme.accent }}>
+                Export
+              </ThemedText>
+            }
+          />
+          <SettingRow
+            label="Delete all data"
+            showDivider={false}
+            destructive
+            onPress={handleDeleteAllData}
+          />
+        </SettingSection>
+
+        <SettingSection title="Experience">
+          <SettingRow
+            label="Show calendar dots"
+            subtext="Shows which days have entries."
+            rightElement={
+              <Switch
+                value={settings.showCalendarDots}
+                onValueChange={(v) => handleToggle("showCalendarDots", v)}
+                trackColor={{ false: theme.divider, true: theme.accent }}
+              />
+            }
+          />
+          <SettingRow
+            label="Start on"
+            showDivider={false}
+            rightElement={
+              <View style={styles.segmentedControl}>
+                <Pressable
+                  style={[
+                    styles.segmentButton,
+                    styles.segmentButtonLeft,
+                    settings.startScreen === "today" && {
+                      backgroundColor: theme.accent,
+                    },
+                    { borderColor: theme.accent },
+                  ]}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    updateSettings({ startScreen: "today" });
+                  }}
+                >
+                  <ThemedText
+                    type="caption"
+                    style={[
+                      styles.segmentText,
+                      {
+                        color:
+                          settings.startScreen === "today"
+                            ? "#fff"
+                            : theme.accent,
+                      },
+                    ]}
+                  >
+                    Today
+                  </ThemedText>
+                </Pressable>
+                <Pressable
+                  style={[
+                    styles.segmentButton,
+                    styles.segmentButtonRight,
+                    settings.startScreen === "timeline" && {
+                      backgroundColor: theme.accent,
+                    },
+                    { borderColor: theme.accent },
+                  ]}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    updateSettings({ startScreen: "timeline" });
+                  }}
+                >
+                  <ThemedText
+                    type="caption"
+                    style={[
+                      styles.segmentText,
+                      {
+                        color:
+                          settings.startScreen === "timeline"
+                            ? "#fff"
+                            : theme.accent,
+                      },
+                    ]}
+                  >
+                    Timeline
+                  </ThemedText>
+                </Pressable>
+              </View>
+            }
+          />
+        </SettingSection>
+
+        <SettingSection title="About">
+          <SettingRow
+            label="Version"
+            rightElement={
+              <ThemedText type="body" style={{ color: theme.textSecondary }}>
+                {APP_VERSION}
+              </ThemedText>
+            }
+          />
+          <SettingRow
+            label="Privacy policy"
+            onPress={handlePrivacyPolicy}
+            rightElement={
+              <ThemedText type="caption" style={{ color: theme.accent }}>
+                View
+              </ThemedText>
+            }
+          />
+          <SettingRow
+            label="Contact support"
+            onPress={handleContactSupport}
+            rightElement={
+              <ThemedText type="caption" style={{ color: theme.accent }}>
+                Email
+              </ThemedText>
+            }
+          />
+          <SettingRow
+            label="Copyright"
+            showDivider={false}
+            rightElement={
+              <ThemedText type="body" style={{ color: theme.textSecondary }}>
+                © Hearth
+              </ThemedText>
+            }
+          />
+        </SettingSection>
+
+        <View style={styles.footer}>
+          <ThemedText
+            type="caption"
+            style={[styles.footerText, { color: theme.textSecondary }]}
+          >
+            {entries.length} {entries.length === 1 ? "day" : "days"} kept
+          </ThemedText>
+        </View>
+      </ScrollView>
+
+      <Modal
+        visible={showTimePicker}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowTimePicker(false)}
       >
-        <ThemedText
-          type="small"
-          style={[styles.footerText, { color: theme.textSecondary }]}
+        <Pressable
+          style={styles.timePickerOverlay}
+          onPress={() => setShowTimePicker(false)}
         >
-          Made with care for your memories
-        </ThemedText>
-      </Animated.View>
-    </ScrollView>
+          <View
+            style={[styles.timePickerContainer, { backgroundColor: theme.card }]}
+          >
+            <View style={styles.timePickerHeader}>
+              <ThemedText type="body" style={{ color: theme.text }}>
+                Select Time
+              </ThemedText>
+              <Pressable onPress={() => setShowTimePicker(false)}>
+                <ThemedText type="body" style={{ color: theme.accent }}>
+                  Done
+                </ThemedText>
+              </Pressable>
+            </View>
+            <ScrollView style={styles.timePickerScrollView}>
+              {[...Array(24)].map((_, hour) =>
+                [0, 30].map((minute) => {
+                  const timeStr = `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
+                  const isSelected = settings.reminderTime === timeStr;
+                  return (
+                    <Pressable
+                      key={timeStr}
+                      style={[
+                        styles.timeOption,
+                        isSelected && { backgroundColor: theme.accent + "20" },
+                      ]}
+                      onPress={() => handleSelectTime(hour, minute)}
+                    >
+                      <ThemedText
+                        type="body"
+                        style={[
+                          styles.timeOptionText,
+                          { color: isSelected ? theme.accent : theme.text },
+                        ]}
+                      >
+                        {formatTime(timeStr)}
+                      </ThemedText>
+                    </Pressable>
+                  );
+                })
+              )}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
   );
 }
 
@@ -137,39 +540,123 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  header: {
+    height: HEADER_HEIGHT,
+    zIndex: 10,
+  },
+  headerContent: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: {
+    fontSize: 22,
+  },
+  scrollView: {
+    flex: 1,
+  },
   content: {
     paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
   },
-  profileSection: {
-    alignItems: "center",
-    marginBottom: Spacing["3xl"],
+  section: {
+    marginBottom: Spacing.xl,
   },
-  avatarContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+  sectionTitle: {
+    fontSize: 13,
+    fontFamily: Fonts.sans.medium,
+    marginBottom: Spacing.sm,
+    marginLeft: Spacing.xs,
+    letterSpacing: 0.5,
+  },
+  sectionContent: {
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
     overflow: "hidden",
-    marginBottom: Spacing.lg,
   },
-  avatar: {
-    width: "100%",
-    height: "100%",
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 52,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
   },
-  greeting: {
-    marginBottom: Spacing.xs,
+  rowContent: {
+    flex: 1,
+    marginRight: Spacing.md,
   },
-  entriesCount: {
-    textAlign: "center",
+  rowLabel: {
+    fontSize: 16,
+    fontFamily: Fonts.sans.regular,
   },
-  divider: {
-    height: 1,
-    marginLeft: Spacing.lg + 32 + Spacing.md,
+  rowSubtext: {
+    fontSize: 13,
+    marginTop: Spacing.xs,
+    lineHeight: 18,
+  },
+  textInput: {
+    fontSize: 16,
+    fontFamily: Fonts.sans.regular,
+    textAlign: "right",
+    minWidth: 120,
+  },
+  segmentedControl: {
+    flexDirection: "row",
+  },
+  segmentButton: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderWidth: 1,
+  },
+  segmentButtonLeft: {
+    borderTopLeftRadius: BorderRadius.sm,
+    borderBottomLeftRadius: BorderRadius.sm,
+    borderRightWidth: 0,
+  },
+  segmentButtonRight: {
+    borderTopRightRadius: BorderRadius.sm,
+    borderBottomRightRadius: BorderRadius.sm,
+  },
+  segmentText: {
+    fontSize: 13,
+    fontFamily: Fonts.sans.medium,
   },
   footer: {
     alignItems: "center",
-    marginTop: Spacing["2xl"],
+    paddingVertical: Spacing.xl,
   },
   footerText: {
+    fontSize: 14,
+  },
+  timePickerOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  timePickerContainer: {
+    borderTopLeftRadius: BorderRadius.lg,
+    borderTopRightRadius: BorderRadius.lg,
+    maxHeight: "50%",
+  },
+  timePickerHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.1)",
+  },
+  timePickerScrollView: {
+    maxHeight: 300,
+  },
+  timeOption: {
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+  },
+  timeOptionText: {
+    fontSize: 16,
     textAlign: "center",
   },
 });
