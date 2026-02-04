@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Pressable, View } from "react-native";
+import { Image } from "expo-image";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -68,6 +69,8 @@ export function EntryCard({ entry, onPress, showDate = true }: EntryCardProps) {
     onPress?.();
   };
 
+  const hasPhoto = entry.photos && entry.photos.length > 0;
+
   return (
     <AnimatedPressable
       onPress={handlePress}
@@ -82,33 +85,54 @@ export function EntryCard({ entry, onPress, showDate = true }: EntryCardProps) {
         animatedStyle,
       ]}
     >
-      {showDate ? (
-        <ThemedText
-          type="h4"
-          serif
-          style={[styles.date, { color: theme.text }]}
-        >
-          {formatDisplayDate(entry.date)}
-        </ThemedText>
+      {hasPhoto ? (
+        <Image
+          source={{ uri: entry.photos[0] }}
+          style={styles.thumbnail}
+          contentFit="cover"
+        />
       ) : null}
-      <ThemedText
-        type="body"
-        style={[styles.preview, { color: theme.textSecondary }]}
-        numberOfLines={3}
-      >
-        {getPreviewText(entry.content)}
-      </ThemedText>
+      <View style={[styles.content, hasPhoto && styles.contentWithPhoto]}>
+        {showDate ? (
+          <ThemedText
+            type="h4"
+            serif
+            style={[styles.date, { color: theme.text }]}
+          >
+            {formatDisplayDate(entry.date)}
+          </ThemedText>
+        ) : null}
+        {entry.content.trim() ? (
+          <ThemedText
+            type="body"
+            style={[styles.preview, { color: theme.textSecondary }]}
+            numberOfLines={3}
+          >
+            {getPreviewText(entry.content)}
+          </ThemedText>
+        ) : null}
+      </View>
     </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    padding: Spacing.lg,
     borderRadius: BorderRadius.md,
     borderWidth: 1,
     marginBottom: Spacing.md,
+    overflow: "hidden",
     ...Shadows.card,
+  },
+  thumbnail: {
+    width: "100%",
+    height: 160,
+  },
+  content: {
+    padding: Spacing.lg,
+  },
+  contentWithPhoto: {
+    paddingTop: Spacing.md,
   },
   date: {
     marginBottom: Spacing.sm,

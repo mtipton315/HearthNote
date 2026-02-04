@@ -1,11 +1,10 @@
 import React, { useState } from "react";
-import { StyleSheet, View, Image, Switch, Alert } from "react-native";
+import { StyleSheet, View, Image, Switch, Alert, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
-import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { ThemedText } from "@/components/ThemedText";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
@@ -42,16 +41,15 @@ export default function SettingsScreen() {
   };
 
   return (
-    <KeyboardAwareScrollViewCompat
+    <ScrollView
       style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: Spacing["2xl"],
+          paddingTop: insets.top + Spacing["2xl"],
           paddingBottom: tabBarHeight + Spacing.xl,
         },
       ]}
-      scrollIndicatorInsets={{ bottom: insets.bottom }}
       showsVerticalScrollIndicator={false}
     >
       <Animated.View
@@ -131,7 +129,7 @@ export default function SettingsScreen() {
           Made with care for your memories
         </ThemedText>
       </Animated.View>
-    </KeyboardAwareScrollViewCompat>
+    </ScrollView>
   );
 }
 

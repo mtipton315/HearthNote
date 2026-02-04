@@ -6,13 +6,15 @@ import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { HeaderButton } from "@react-navigation/elements";
 import { Feather } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/ThemedText";
+import { PhotoArea } from "@/components/PhotoArea";
 import { useTheme } from "@/hooks/useTheme";
 import { useEntries } from "@/context/EntriesContext";
-import { Spacing } from "@/constants/theme";
+import { Spacing, BorderRadius } from "@/constants/theme";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -116,6 +118,8 @@ export default function EntryDetailScreen() {
     );
   }
 
+  const hasPhotos = entry.photos && entry.photos.length > 0;
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
@@ -134,11 +138,22 @@ export default function EntryDetailScreen() {
         </ThemedText>
       </Animated.View>
 
-      <Animated.View entering={FadeIn.delay(200).duration(400)}>
-        <ThemedText type="body" style={styles.entryContent}>
-          {entry.content}
-        </ThemedText>
-      </Animated.View>
+      {hasPhotos ? (
+        <Animated.View
+          entering={FadeIn.delay(100).duration(400)}
+          style={styles.photoContainer}
+        >
+          <PhotoArea photos={entry.photos} isEditing={false} />
+        </Animated.View>
+      ) : null}
+
+      {entry.content.trim() ? (
+        <Animated.View entering={FadeIn.delay(200).duration(400)}>
+          <ThemedText type="body" style={styles.entryContent}>
+            {entry.content}
+          </ThemedText>
+        </Animated.View>
+      ) : null}
     </ScrollView>
   );
 }
@@ -163,6 +178,11 @@ const styles = StyleSheet.create({
   },
   date: {
     marginBottom: Spacing["2xl"],
+  },
+  photoContainer: {
+    marginBottom: Spacing["2xl"],
+    borderRadius: BorderRadius.md,
+    overflow: "hidden",
   },
   entryContent: {
     lineHeight: 28,

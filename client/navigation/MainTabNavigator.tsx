@@ -8,7 +8,6 @@ import TodayScreen from "@/screens/TodayScreen";
 import TimelineScreen from "@/screens/TimelineScreen";
 import SettingsScreen from "@/screens/SettingsScreen";
 import { useTheme } from "@/hooks/useTheme";
-import { useScreenOptions } from "@/hooks/useScreenOptions";
 import { Fonts } from "@/constants/theme";
 
 export type MainTabParamList = {
@@ -21,13 +20,12 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export default function MainTabNavigator() {
   const { theme, isDark } = useTheme();
-  const screenOptions = useScreenOptions();
 
   return (
     <Tab.Navigator
       initialRouteName="Today"
       screenOptions={{
-        ...screenOptions,
+        headerShown: false,
         tabBarActiveTintColor: theme.tabIconSelected,
         tabBarInactiveTintColor: theme.tabIconDefault,
         tabBarLabelStyle: {
@@ -79,7 +77,6 @@ export default function MainTabNavigator() {
         component={SettingsScreen}
         options={{
           title: "Settings",
-          headerTransparent: false,
           tabBarIcon: ({ color, size }) => (
             <Feather name="settings" size={size} color={color} />
           ),

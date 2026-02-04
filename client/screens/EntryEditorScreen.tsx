@@ -1,5 +1,5 @@
 import React, { useState, useLayoutEffect, useRef } from "react";
-import { StyleSheet, View, TextInput, Alert, Keyboard } from "react-native";
+import { StyleSheet, View, TextInput, Alert, Keyboard, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
@@ -8,11 +8,13 @@ import { HeaderButton } from "@react-navigation/elements";
 import { Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 
 import { ThemedText } from "@/components/ThemedText";
+import { PhotoArea } from "@/components/PhotoArea";
 import { useTheme } from "@/hooks/useTheme";
 import { useEntries } from "@/context/EntriesContext";
-import { Spacing, Fonts } from "@/constants/theme";
+import { Spacing, Fonts, BorderRadius } from "@/constants/theme";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -44,15 +46,36 @@ export default function EntryEditorScreen() {
   const entryDate = existingEntry?.date || route.params.date || new Date().toISOString().split("T")[0];
 
   const [content, setContent] = useState(existingEntry?.content || "");
+  const [photos, setPhotos] = useState<string[]>(existingEntry?.photos || []);
   const [isSaving, setIsSaving] = useState(false);
 
   const hasChanges = existingEntry
-    ? content !== existingEntry.content
-    : content.trim().length > 0;
+    ? content !== existingEntry.content ||
+      JSON.stringify(photos) !== JSON.stringify(existingEntry.photos || [])
+    : content.trim().length > 0 || photos.length > 0;
+
+  const handleAddPhoto = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsMultipleSelection: true,
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets) {
+      const newPhotos = result.assets.map((asset) => asset.uri);
+      setPhotos([...photos, ...newPhotos]);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+  };
+
+  const handleRemovePhoto = (index: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPhotos(photos.filter((_, i) => i !== index));
+  };
 
   const handleSave = async () => {
-    if (!content.trim()) {
-      Alert.alert("Empty Entry", "Please write something before saving.");
+    if (!content.trim() && photos.length === 0) {
+      Alert.alert("Empty Entry", "Please add some content or photos before saving.");
       return;
     }
 
@@ -61,9 +84,9 @@ export default function EntryEditorScreen() {
 
     try {
       if (existingEntry) {
-        await updateEntry(existingEntry.id, content.trim());
+        await updateEntry(existingEntry.id, content.trim(), photos);
       } else {
-        await addEntry(content.trim(), entryDate);
+        await addEntry(content.trim(), photos, entryDate);
       }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -78,12 +101,12 @@ export default function EntryEditorScreen() {
   const handleClose = () => {
     if (hasChanges) {
       Alert.alert(
-        "Discard Changes",
-        "You have unsaved changes. Are you sure you want to discard them?",
+        "Discard changes?",
+        "",
         [
-          { text: "Keep Editing", style: "cancel" },
+          { text: "Go back", style: "cancel" },
           {
-            text: "Discard",
+            text: "Leave without saving",
             style: "destructive",
             onPress: () => navigation.goBack(),
           },
@@ -110,14 +133,14 @@ export default function EntryEditorScreen() {
           onPress={handleSave}
           pressColor="transparent"
           pressOpacity={0.7}
-          disabled={isSaving || !content.trim()}
+          disabled={isSaving || (!content.trim() && photos.length === 0)}
         >
           <ThemedText
             type="link"
             style={[
               styles.saveButton,
               {
-                color: content.trim() ? theme.accent : theme.textSecondary,
+                color: (content.trim() || photos.length > 0) ? theme.accent : theme.textSecondary,
                 opacity: isSaving ? 0.5 : 1,
               },
             ]}
@@ -127,11 +150,11 @@ export default function EntryEditorScreen() {
         </HeaderButton>
       ),
     });
-  }, [navigation, theme, content, isSaving, hasChanges]);
+  }, [navigation, theme, content, photos, isSaving, hasChanges]);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
-      <Animated.ScrollView
+      <ScrollView
         style={styles.scrollView}
         contentContainerStyle={[
           styles.content,
@@ -150,6 +173,15 @@ export default function EntryEditorScreen() {
           </ThemedText>
         </Animated.View>
 
+        <View style={styles.photoContainer}>
+          <PhotoArea
+            photos={photos}
+            isEditing={true}
+            onAddPhoto={handleAddPhoto}
+            onRemovePhoto={handleRemovePhoto}
+          />
+        </View>
+
         <TextInput
           ref={textInputRef}
           style={[
@@ -161,14 +193,13 @@ export default function EntryEditorScreen() {
           ]}
           value={content}
           onChangeText={setContent}
-          placeholder="What's on your mind today?"
+          placeholder="What made today worth keeping?"
           placeholderTextColor={theme.textSecondary}
           multiline
-          autoFocus
+          autoFocus={!existingEntry && photos.length === 0}
           textAlignVertical="top"
-          scrollEnabled={false}
         />
-      </Animated.ScrollView>
+      </ScrollView>
     </View>
   );
 }
@@ -186,6 +217,11 @@ const styles = StyleSheet.create({
   },
   date: {
     marginBottom: Spacing["2xl"],
+  },
+  photoContainer: {
+    marginBottom: Spacing.lg,
+    borderRadius: BorderRadius.md,
+    overflow: "hidden",
   },
   textInput: {
     flex: 1,

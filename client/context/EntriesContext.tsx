@@ -5,6 +5,7 @@ export interface Entry {
   id: string;
   date: string;
   content: string;
+  photos: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -12,12 +13,13 @@ export interface Entry {
 interface EntriesContextType {
   entries: Entry[];
   isLoading: boolean;
-  addEntry: (content: string, date?: string) => Promise<Entry>;
-  updateEntry: (id: string, content: string) => Promise<void>;
+  addEntry: (content: string, photos: string[], date?: string) => Promise<Entry>;
+  updateEntry: (id: string, content: string, photos: string[]) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
   getEntryByDate: (date: string) => Entry | undefined;
   getEntryById: (id: string) => Entry | undefined;
   refreshEntries: () => Promise<void>;
+  getDatesWithEntries: () => string[];
 }
 
 const EntriesContext = createContext<EntriesContextType | undefined>(undefined);
@@ -64,7 +66,7 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     loadEntries();
   }, []);
 
-  const addEntry = async (content: string, date?: string): Promise<Entry> => {
+  const addEntry = async (content: string, photos: string[], date?: string): Promise<Entry> => {
     const now = new Date().toISOString();
     const entryDate = date || formatDate(new Date());
     
@@ -72,6 +74,7 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
       id: generateId(),
       date: entryDate,
       content,
+      photos,
       createdAt: now,
       updatedAt: now,
     };
@@ -86,10 +89,10 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     return newEntry;
   };
 
-  const updateEntry = async (id: string, content: string) => {
+  const updateEntry = async (id: string, content: string, photos: string[]) => {
     const updatedEntries = entries.map((entry) =>
       entry.id === id
-        ? { ...entry, content, updatedAt: new Date().toISOString() }
+        ? { ...entry, content, photos, updatedAt: new Date().toISOString() }
         : entry
     );
     
@@ -111,6 +114,10 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     return entries.find((entry) => entry.id === id);
   };
 
+  const getDatesWithEntries = (): string[] => {
+    return entries.map((entry) => entry.date);
+  };
+
   const refreshEntries = async () => {
     setIsLoading(true);
     await loadEntries();
@@ -127,6 +134,7 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
         getEntryByDate,
         getEntryById,
         refreshEntries,
+        getDatesWithEntries,
       }}
     >
       {children}

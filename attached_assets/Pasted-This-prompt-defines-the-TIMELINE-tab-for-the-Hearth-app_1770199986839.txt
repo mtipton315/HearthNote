@@ -1,0 +1,137 @@
+This prompt defines the TIMELINE tab for the Hearth app.
+Follow all global design rules from Prompt 1 and all expanded-day behavior from Prompt 2.
+Do not build the Settings tab yet.
+
+––––––––––––––––––––
+TIMELINE TAB STRUCTURE
+––––––––––––––––––––
+The Timeline tab consists of:
+1. A fixed header
+2. A vertically scrollable list of day cards
+
+The Timeline is strictly for browsing past days.
+No creation or editing occurs directly in the list view.
+
+––––––––––––––––––––
+HEADER LAYOUT
+––––––––––––––––––––
+• Header height: 64px (plus safe area)
+• Background color: Warm Cream (#F6F1EB)
+• Header content is vertically centered within safe area
+
+Header contents:
+• Title text: “Timeline”
+  – Font: Fraunces
+  – Size: 22pt
+  – Color: Soft Charcoal (#2E2B28)
+  – Centered horizontally
+• Calendar icon in upper right
+  – Size: 24px
+  – Padding: 16px from top and right edges
+  – Tapping opens a month calendar view
+  – Only days with entries show a dot
+  – Selecting a date jumps directly to that day’s expanded view
+
+––––––––––––––––––––
+TIMELINE LIST CONTAINER
+––––––––––––––––––––
+• Full-width vertical scroll view
+• Horizontal padding: 16px on both sides
+• Top margin: 16px below header
+• Bottom padding: 24px to avoid crowding tab bar
+
+Cards appear in chronological order:
+• Newest days closest to the bottom
+• Older days appear as the user scrolls upward
+
+––––––––––––––––––––
+TIMELINE DAY CARDS
+––––––––––––––––––––
+Each logged day appears as a single card.
+
+Card dimensions and styling:
+• Card width: 100% of available width
+• Card background: Warm Cream (#F6F1EB)
+• Corner radius: 16px
+• Internal padding: 16px
+• Vertical spacing between cards: 16px
+
+––––––––––––––––––––
+CARD CONTENT LAYOUT
+––––––––––––––––––––
+Each card includes, from top to bottom:
+
+1. **Primary photo**
+   • Full-width inside card
+   • Aspect ratio: 4:3
+   • Rounded corners at top only (16px)
+   • Displays the primary photo for that day
+   • If no photo exists, this section is omitted
+
+2. **Date**
+   • Displayed below the photo (or at top if no photo)
+   • Font: Fraunces
+   • Size: 18pt
+   • Color: Soft Charcoal (#2E2B28)
+   • Top margin: 12px
+
+3. **Text preview**
+   • Up to 2 lines of text from the day’s entry
+   • Font: Inter
+   • Size: 15pt
+   • Line height: 1.4
+   • Color: Muted Clay (#8A7F74)
+   • Truncated with ellipsis if longer
+
+––––––––––––––––––––
+CARD INTERACTION
+––––––––––––––––––––
+• Cards are read-only in the Timeline list
+• Tapping anywhere on a card expands it into a full-screen modal
+
+Expanded behavior:
+• Expanded view uses the EXACT SAME layout and structure as the Today expanded day
+• Same photo viewer, thumbnails, text layout, and spacing
+• Background content blurs softly
+• Expanded day opens in read-only mode
+
+––––––––––––––––––––
+EDITING FROM TIMELINE
+––––––––––––––––––––
+• Editing is only possible after expanding a card
+• Edit button appears in the expanded view only
+• Edit mode, Save changes, and discard confirmation follow the same rules as Prompt 2
+• No edit controls appear in the Timeline list view
+
+––––––––––––––––––––
+SCROLL & MOTION BEHAVIOR
+––––––––––––––––––––
+• Vertical scrolling only
+• Smooth, continuous scroll
+• No snapping
+• No pagination indicators
+• No lazy-loading animations
+
+––––––––––––––––––––
+EMPTY STATE
+––––––––––––––––––––
+If no days exist:
+• Display a centered message:
+  – “Your timeline will grow as you keep days.”
+• Font: Inter
+• Color: Muted Clay (#8A7F74)
+• No call-to-action buttons
+
+––––––––––––––––––––
+SCOPE LIMIT
+––––––––––––––––––––
+Do not include:
+• Day creation
+• Add buttons
+• Settings UI
+• Export or backup features
+• Reminders
+• App lock
+
+Only build the Timeline tab as specified above.
+Wait for the next prompt before building the Settings tab.
