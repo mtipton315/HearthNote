@@ -1,0 +1,122 @@
+You are building a mobile app called Hearth.
+
+This prompt defines the global design system, layout rules, navigation structure, and interaction principles.
+All future screens must strictly follow what is defined here.
+Do not build individual screens in this prompt.
+
+––––––––––––––––––––
+APP PURPOSE
+––––––––––––––––––––
+Hearth is a private, offline-first memory and journaling app.
+
+The app is designed to help users intentionally record and keep individual days of their life.
+It is calm, personal, reflective, and long-term by nature.
+
+The experience should feel:
+• Quiet
+• Grounded
+• Human
+• Safe
+• Timeless
+
+––––––––––––––––––––
+GLOBAL NAVIGATION STRUCTURE
+––––––––––––––––––––
+The app uses a bottom tab bar with exactly three tabs:
+
+• Today
+• Timeline
+• Settings
+
+The tab bar is fixed and visible on all primary screens.
+Tab labels use text and icons together.
+Tab order is always the same.
+
+––––––––––––––––––––
+COLOR SYSTEM
+––––––––––––––––––––
+Use this color palette consistently across all screens and UI elements.
+
+• Primary background: Warm cream — #F6F1EB
+• Primary text: Soft charcoal — #2E2B28
+• Secondary text and dividers: Muted clay — #8A7F74
+• Primary action and accent: Quiet moss green — #4F6B5A
+• Secondary accent: Faded sage — #A9B8AE
+
+Color usage principles:
+• Backgrounds are light and warm
+• Text contrast is comfortable and readable
+• Accent colors are used sparingly and intentionally
+
+––––––––––––––––––––
+TYPOGRAPHY SYSTEM
+––––––––––––––––––––
+Use two fonts with clearly defined roles.
+
+Primary serif font:
+• Fraunces
+• Used for dates, headers, and titles
+• Weights: Regular and Medium
+
+Secondary sans-serif font:
+• Inter
+• Used for body text, buttons, inputs, labels, and settings
+• Weights: Regular and Medium
+
+Typography principles:
+• No all-caps text
+• No decorative or playful fonts
+• Line spacing prioritizes readability and comfort
+
+––––––––––––––––––––
+GLOBAL SPACING & LAYOUT RULES
+––––––––––––––––––––
+• Horizontal screen padding: 16px minimum
+• Vertical spacing is generous and consistent
+• Content never touches screen edges
+• All layouts respect device safe areas
+• Rounded corners are subtle and consistent (12–16px)
+
+The interface should feel like paper and print rather than tiles or dashboards.
+
+––––––––––––––––––––
+CARD SYSTEM (CORE STRUCTURE)
+––––––––––––––––––––
+Cards are the primary UI container throughout the app.
+
+Card rules:
+• Cards have a soft background matching the app background
+• Cards use internal padding of 16px
+• Cards have rounded corners (16px)
+• Cards present content in a read-only state by default
+
+Card expansion:
+• Tapping a card expands it into a full-screen modal
+• The expanded card uses the same layout and structure as the original card
+• The background behind an expanded card blurs softly
+
+––––––––––––––––––––
+MODALS & TRANSITIONS
+––––––––––––––––––––
+• Modal overlays use soft background blur
+• Transitions are slow and intentional
+• Motion feels calm and predictable
+• No visual effects that distract from content
+
+––––––––––––––––––––
+INTERACTION PRINCIPLES
+––––––––––––––––––––
+• User actions are always intentional
+• Changes are saved only through explicit user action
+• Navigation is consistent and predictable
+• Interactions should feel intuitive for all ages
+
+––––––––––––––––––––
+DATA & STORAGE PRINCIPLES
+––––––––––––––––––––
+• Data is stored locally on the device by default
+• The user owns all of their data
+• Optional iCloud backup will be defined later
+
+This prompt establishes the foundational system Hearth operates within.
+Wait for the next prompt before building individual screens.
