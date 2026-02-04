@@ -562,8 +562,7 @@ export default function TodayScreen() {
         <Pressable
           style={[
             styles.primaryButton,
-            { backgroundColor: theme.accent },
-            !buttonEnabled && styles.buttonDisabled,
+            { backgroundColor: "#AEBDAF" },
           ]}
           onPress={isEditing ? handleSave : handleKeepThisDay}
           disabled={!buttonEnabled && isEditing}
