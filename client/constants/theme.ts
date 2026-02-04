@@ -1,10 +1,24 @@
 import { Platform } from "react-native";
 
-// Hearth Color Palette
+// Hearth Color Palette - Light, neutral, calm, paper-like
 const HearthColors = {
-  warmCream: "#F6F1EB",
-  softCharcoal: "#2E2B28",
-  mutedClay: "#8A7F74",
+  // Backgrounds
+  background: "#F6F4EF",      // Light neutral background
+  cardBackground: "#EEEAE3",  // Card color (slightly darker)
+  inputBackground: "#FFFFFF", // White for input fields
+  photoPlaceholder: "#E5E2DC", // Photo container background
+  
+  // Text colors
+  primaryText: "#2C2A27",     // Deep warm charcoal
+  secondaryText: "#8E8A83",   // Muted warm gray
+  
+  // Accent
+  sageGreen: "#AEBDAF",       // Muted sage green
+  
+  // Legacy colors for compatibility
+  warmCream: "#F6F4EF",
+  softCharcoal: "#2C2A27",
+  mutedClay: "#8E8A83",
   quietMoss: "#4F6B5A",
   fadedSage: "#A9B8AE",
   white: "#FFFFFF",
@@ -12,21 +26,23 @@ const HearthColors = {
 
 export const Colors = {
   light: {
-    text: HearthColors.softCharcoal,
-    textSecondary: HearthColors.mutedClay,
-    buttonText: HearthColors.warmCream,
-    tabIconDefault: HearthColors.mutedClay,
-    tabIconSelected: HearthColors.quietMoss,
-    link: HearthColors.quietMoss,
-    accent: HearthColors.quietMoss,
-    accentSecondary: HearthColors.fadedSage,
-    backgroundRoot: HearthColors.warmCream,
-    backgroundDefault: HearthColors.warmCream,
-    backgroundSecondary: "#EDE8E2",
+    text: HearthColors.primaryText,
+    textSecondary: HearthColors.secondaryText,
+    buttonText: HearthColors.primaryText,
+    tabIconDefault: HearthColors.secondaryText,
+    tabIconSelected: HearthColors.sageGreen,
+    link: HearthColors.sageGreen,
+    accent: HearthColors.sageGreen,
+    accentSecondary: HearthColors.sageGreen,
+    backgroundRoot: HearthColors.background,
+    backgroundDefault: HearthColors.background,
+    backgroundSecondary: HearthColors.cardBackground,
     backgroundTertiary: "#E4DED7",
-    divider: HearthColors.mutedClay,
-    card: HearthColors.warmCream,
+    divider: "#D8D3CC",
+    card: HearthColors.cardBackground,
     cardBorder: "#E4DED7",
+    inputBackground: HearthColors.inputBackground,
+    photoPlaceholder: HearthColors.photoPlaceholder,
   },
   dark: {
     text: HearthColors.warmCream,
@@ -44,6 +60,8 @@ export const Colors = {
     divider: "#3A3633",
     card: "#242220",
     cardBorder: "#3A3633",
+    inputBackground: "#2E2B28",
+    photoPlaceholder: "#2E2B28",
   },
 };
 
@@ -65,7 +83,7 @@ export const BorderRadius = {
   xs: 8,
   sm: 12,
   md: 16,
-  lg: 24,
+  lg: 22,
   xl: 30,
   "2xl": 40,
   "3xl": 50,
@@ -125,15 +143,15 @@ export const Shadows = {
   subtle: {
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
     elevation: 2,
   },
   card: {
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
     elevation: 1,
   },
 };

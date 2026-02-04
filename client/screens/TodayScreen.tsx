@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useLayoutEffect } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   StyleSheet,
   View,
@@ -6,29 +6,31 @@ import {
   TextInput,
   Alert,
   ScrollView,
+  Dimensions,
+  Modal,
+  KeyboardAvoidingView,
   Platform,
-  Keyboard,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import { useNavigation } from "@react-navigation/native";
-import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
-import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
+import { Image } from "expo-image";
 
 import { ThemedText } from "@/components/ThemedText";
-import { PhotoArea } from "@/components/PhotoArea";
 import { CalendarModal } from "@/components/CalendarModal";
 import { useTheme } from "@/hooks/useTheme";
 import { useEntries } from "@/context/EntriesContext";
-import { Spacing, BorderRadius, Fonts } from "@/constants/theme";
-import { RootStackParamList } from "@/navigation/RootStackNavigator";
+import { Spacing, BorderRadius, Fonts, Shadows } from "@/constants/theme";
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+const HEADER_HEIGHT = 56;
+const DATE_ROW_HEIGHT = 44;
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-const HEADER_HEIGHT = 64;
+const PHOTO_HEIGHT = SCREEN_HEIGHT > 700 ? 260 : 220;
+const THUMBNAIL_SIZE = 48;
 
 function formatHeaderDate(dateStr: string): string {
   const date = new Date(dateStr + "T12:00:00");
@@ -44,42 +46,58 @@ function getTodayDateString(): string {
   return new Date().toISOString().split("T")[0];
 }
 
+function navigateDate(dateStr: string, direction: number): string {
+  const date = new Date(dateStr + "T12:00:00");
+  date.setDate(date.getDate() + direction);
+  return date.toISOString().split("T")[0];
+}
+
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
-  const navigation = useNavigation<NavigationProp>();
   const { getEntryByDate, addEntry, updateEntry, getDatesWithEntries } = useEntries();
 
   const [selectedDate, setSelectedDate] = useState(getTodayDateString());
   const [isEditing, setIsEditing] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [pendingDate, setPendingDate] = useState<string | null>(null);
 
   const existingEntry = getEntryByDate(selectedDate);
 
+  const [headline, setHeadline] = useState(existingEntry?.headline || "");
   const [content, setContent] = useState(existingEntry?.content || "");
   const [photos, setPhotos] = useState<string[]>(existingEntry?.photos || []);
+  const [primaryPhotoIndex, setPrimaryPhotoIndex] = useState(0);
 
   useEffect(() => {
     if (existingEntry) {
+      setHeadline(existingEntry.headline || "");
       setContent(existingEntry.content);
       setPhotos(existingEntry.photos || []);
     } else {
+      setHeadline("");
       setContent("");
       setPhotos([]);
     }
+    setPrimaryPhotoIndex(0);
     setIsEditing(false);
   }, [selectedDate, existingEntry?.id]);
 
-  const hasUnsavedChanges = () => {
+  const hasUnsavedChanges = useCallback(() => {
     if (existingEntry) {
       return (
+        headline !== (existingEntry.headline || "") ||
         content !== existingEntry.content ||
         JSON.stringify(photos) !== JSON.stringify(existingEntry.photos || [])
       );
     }
-    return content.trim().length > 0 || photos.length > 0;
-  };
+    return headline.trim().length > 0 || content.trim().length > 0 || photos.length > 0;
+  }, [existingEntry, headline, content, photos]);
+
+  const hasContent = headline.trim().length > 0 || content.trim().length > 0 || photos.length > 0;
+  const buttonEnabled = hasUnsavedChanges() || (!existingEntry && hasContent);
 
   const handleAddPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -97,7 +115,18 @@ export default function TodayScreen() {
 
   const handleRemovePhoto = (index: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setPhotos(photos.filter((_, i) => i !== index));
+    const newPhotos = photos.filter((_, i) => i !== index);
+    setPhotos(newPhotos);
+    if (primaryPhotoIndex >= newPhotos.length) {
+      setPrimaryPhotoIndex(Math.max(0, newPhotos.length - 1));
+    } else if (index < primaryPhotoIndex) {
+      setPrimaryPhotoIndex(primaryPhotoIndex - 1);
+    }
+  };
+
+  const handleThumbnailPress = (index: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPrimaryPhotoIndex(index);
   };
 
   const handleEdit = () => {
@@ -107,31 +136,30 @@ export default function TodayScreen() {
 
   const handleCancelEdit = () => {
     if (hasUnsavedChanges()) {
-      Alert.alert("Discard changes?", "", [
-        { text: "Go back", style: "cancel" },
-        {
-          text: "Leave without saving",
-          style: "destructive",
-          onPress: () => {
-            setContent(existingEntry?.content || "");
-            setPhotos(existingEntry?.photos || []);
-            setIsEditing(false);
-          },
-        },
-      ]);
+      setShowLeaveModal(true);
     } else {
       setIsEditing(false);
     }
   };
 
+  const handleConfirmLeave = () => {
+    setHeadline(existingEntry?.headline || "");
+    setContent(existingEntry?.content || "");
+    setPhotos(existingEntry?.photos || []);
+    setIsEditing(false);
+    setShowLeaveModal(false);
+    if (pendingDate) {
+      setSelectedDate(pendingDate);
+      setPendingDate(null);
+    }
+  };
+
   const handleSave = async () => {
-    Keyboard.dismiss();
-    
     try {
       if (existingEntry) {
-        await updateEntry(existingEntry.id, content.trim(), photos);
+        await updateEntry(existingEntry.id, content.trim(), photos, headline.trim());
       } else {
-        await addEntry(content.trim(), photos, selectedDate);
+        await addEntry(content.trim(), photos, selectedDate, headline.trim());
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setIsEditing(false);
@@ -141,51 +169,77 @@ export default function TodayScreen() {
   };
 
   const handleKeepThisDay = async () => {
-    if (!content.trim() && photos.length === 0) {
+    if (!hasContent) {
       setIsEditing(true);
       return;
     }
-
     await handleSave();
   };
 
   const handleSelectDate = (date: string) => {
     if (hasUnsavedChanges() && isEditing) {
-      Alert.alert("Discard changes?", "", [
-        { text: "Go back", style: "cancel" },
-        {
-          text: "Leave without saving",
-          style: "destructive",
-          onPress: () => {
-            setSelectedDate(date);
-          },
-        },
-      ]);
+      setPendingDate(date);
+      setShowLeaveModal(true);
     } else {
       setSelectedDate(date);
     }
+  };
+
+  const handlePrevDate = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const newDate = navigateDate(selectedDate, -1);
+    handleSelectDate(newDate);
+  };
+
+  const handleNextDate = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const newDate = navigateDate(selectedDate, 1);
+    handleSelectDate(newDate);
+  };
+
+  const handleMicPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // TODO: Implement talk-to-text functionality
+    Alert.alert("Voice Input", "Talk-to-text feature coming soon.");
   };
 
   const datesWithEntries = getDatesWithEntries();
 
   return (
     <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+      {/* Static Header */}
       <View
         style={[
-          styles.header,
+          styles.headerContainer,
           {
             paddingTop: insets.top,
             backgroundColor: theme.backgroundRoot,
           },
         ]}
       >
-        <View style={styles.headerContent}>
-          <View style={styles.headerSpacer} />
-          <Animated.View entering={FadeIn.duration(400)}>
-            <ThemedText type="h4" serif style={styles.headerDate}>
+        {/* Title Row */}
+        <View style={styles.titleRow}>
+          <ThemedText type="h3" serif style={styles.titleText}>
+            Today
+          </ThemedText>
+        </View>
+
+        {/* Date Navigation Row */}
+        <View style={styles.dateRow}>
+          <Pressable style={styles.chevronButton} onPress={handlePrevDate}>
+            <Feather name="chevron-left" size={24} color={theme.text} />
+          </Pressable>
+
+          <Animated.View entering={FadeIn.duration(300)} style={styles.dateTextContainer}>
+            <ThemedText type="body" style={styles.dateText}>
               {formatHeaderDate(selectedDate)}
             </ThemedText>
           </Animated.View>
+
+          <Pressable style={styles.chevronButton} onPress={handleNextDate}>
+            <Feather name="chevron-right" size={24} color={theme.text} />
+          </Pressable>
+
           <Pressable
             style={styles.calendarButton}
             onPress={() => {
@@ -193,117 +247,298 @@ export default function TodayScreen() {
               setShowCalendar(true);
             }}
           >
-            <Feather name="calendar" size={24} color={theme.text} />
+            <Feather name="calendar" size={18} color={theme.text} />
           </Pressable>
         </View>
       </View>
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: tabBarHeight + Spacing["5xl"] + 52 },
-        ]}
-        showsVerticalScrollIndicator={false}
-        keyboardDismissMode="interactive"
+      {/* Scrollable Content */}
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={insets.top + HEADER_HEIGHT + DATE_ROW_HEIGHT + 12}
       >
-        <Animated.View
-          entering={FadeInDown.delay(100).duration(400)}
-          style={[
-            styles.card,
-            {
-              backgroundColor: theme.card,
-              borderColor: theme.cardBorder,
-            },
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: tabBarHeight + 140 },
           ]}
+          showsVerticalScrollIndicator={false}
+          keyboardDismissMode="interactive"
         >
-          {isEditing ? (
-            <Pressable style={styles.closeButton} onPress={handleCancelEdit}>
-              <Feather name="x" size={24} color={theme.textSecondary} />
-            </Pressable>
-          ) : existingEntry ? (
-            <Pressable style={styles.editButton} onPress={handleEdit}>
+          {/* Today Card */}
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: theme.card,
+              },
+              Shadows.card,
+            ]}
+          >
+            {/* Edit/Close Button */}
+            {isEditing ? (
+              <Pressable style={styles.cardHeaderButton} onPress={handleCancelEdit}>
+                <Feather name="x" size={22} color={theme.textSecondary} />
+              </Pressable>
+            ) : existingEntry ? (
+              <Pressable style={styles.cardHeaderButton} onPress={handleEdit}>
+                <ThemedText
+                  type="small"
+                  style={[styles.editText, { color: theme.accent }]}
+                >
+                  Edit
+                </ThemedText>
+              </Pressable>
+            ) : null}
+
+            {/* MODULE 1: Photo Area */}
+            <View style={styles.photoModule}>
+              <View
+                style={[
+                  styles.photoContainer,
+                  { backgroundColor: theme.photoPlaceholder },
+                ]}
+              >
+                {photos.length > 0 ? (
+                  <Image
+                    source={{ uri: photos[primaryPhotoIndex] }}
+                    style={styles.mainPhoto}
+                    contentFit="contain"
+                    transition={200}
+                  />
+                ) : (
+                  <View style={styles.emptyPhotoContent}>
+                    <Feather name="image" size={28} color={theme.textSecondary} />
+                    <ThemedText
+                      type="small"
+                      style={[styles.emptyPhotoText, { color: theme.textSecondary }]}
+                    >
+                      Add a photo for today
+                    </ThemedText>
+                  </View>
+                )}
+
+                {/* Add Photo Button */}
+                {(isEditing || !existingEntry) ? (
+                  <Pressable
+                    style={[styles.addPhotoButton, { backgroundColor: theme.backgroundRoot }]}
+                    onPress={handleAddPhoto}
+                  >
+                    <Feather name="plus" size={18} color={theme.text} />
+                  </Pressable>
+                ) : null}
+
+                {/* Remove Photo Button when editing */}
+                {isEditing && photos.length > 0 ? (
+                  <Pressable
+                    style={[styles.removePhotoButton, { backgroundColor: theme.text }]}
+                    onPress={() => handleRemovePhoto(primaryPhotoIndex)}
+                  >
+                    <Feather name="x" size={16} color={theme.backgroundRoot} />
+                  </Pressable>
+                ) : null}
+              </View>
+
+              {/* Thumbnail Strip */}
+              {photos.length > 1 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.thumbnailStrip}
+                >
+                  {photos.map((photo, index) => (
+                    <Pressable
+                      key={index}
+                      onPress={() => handleThumbnailPress(index)}
+                      style={[
+                        styles.thumbnail,
+                        {
+                          borderColor: index === primaryPhotoIndex ? theme.accent : "transparent",
+                        },
+                      ]}
+                    >
+                      <Image
+                        source={{ uri: photo }}
+                        style={styles.thumbnailImage}
+                        contentFit="cover"
+                      />
+                    </Pressable>
+                  ))}
+                  {isEditing ? (
+                    <Pressable
+                      style={[
+                        styles.addThumbnail,
+                        { backgroundColor: theme.photoPlaceholder },
+                      ]}
+                      onPress={handleAddPhoto}
+                    >
+                      <Feather name="plus" size={18} color={theme.textSecondary} />
+                    </Pressable>
+                  ) : null}
+                </ScrollView>
+              ) : null}
+            </View>
+
+            {/* MODULE 2: Headline Field */}
+            <View style={styles.fieldModule}>
               <ThemedText
                 type="small"
-                style={[styles.editText, { color: theme.accent }]}
+                style={[styles.fieldLabel, { color: theme.textSecondary }]}
               >
-                Edit
+                One line headline
               </ThemedText>
-            </Pressable>
-          ) : null}
-
-          <PhotoArea
-            photos={photos}
-            isEditing={isEditing}
-            onAddPhoto={handleAddPhoto}
-            onRemovePhoto={handleRemovePhoto}
-          />
-
-          <View style={styles.textContainer}>
-            {isEditing ? (
-              <TextInput
-                style={[
-                  styles.textInput,
-                  {
-                    color: theme.text,
-                    fontFamily: Fonts.sans.regular,
-                  },
-                ]}
-                value={content}
-                onChangeText={setContent}
-                placeholder="What made today worth keeping?"
-                placeholderTextColor={theme.textSecondary}
-                multiline
-                autoFocus={!existingEntry}
-                textAlignVertical="top"
-              />
-            ) : (
-              <Pressable onPress={handleEdit}>
-                {content.trim() ? (
-                  <ThemedText type="body" style={styles.contentText}>
-                    {content}
+              {isEditing || !existingEntry ? (
+                <TextInput
+                  style={[
+                    styles.headlineInput,
+                    {
+                      backgroundColor: theme.inputBackground,
+                      color: theme.text,
+                      fontFamily: Fonts.sans.regular,
+                    },
+                  ]}
+                  value={headline}
+                  onChangeText={setHeadline}
+                  placeholder="What made today worth keeping"
+                  placeholderTextColor={theme.textSecondary}
+                  maxLength={100}
+                />
+              ) : (
+                <View
+                  style={[
+                    styles.headlineDisplay,
+                    { backgroundColor: theme.inputBackground },
+                  ]}
+                >
+                  <ThemedText type="body" style={styles.headlineText}>
+                    {headline || "What made today worth keeping"}
                   </ThemedText>
+                </View>
+              )}
+            </View>
+
+            {/* MODULE 3: Brain Dump Field */}
+            <View style={styles.fieldModule}>
+              <ThemedText
+                type="small"
+                style={[styles.fieldLabel, { color: theme.textSecondary }]}
+              >
+                Today's notes
+              </ThemedText>
+              <View
+                style={[
+                  styles.brainDumpContainer,
+                  { backgroundColor: theme.inputBackground },
+                ]}
+              >
+                {isEditing || !existingEntry ? (
+                  <TextInput
+                    style={[
+                      styles.brainDumpInput,
+                      {
+                        color: theme.text,
+                        fontFamily: Fonts.sans.regular,
+                      },
+                    ]}
+                    value={content}
+                    onChangeText={setContent}
+                    placeholder="Talk it out or type it out"
+                    placeholderTextColor={theme.textSecondary}
+                    multiline
+                    textAlignVertical="top"
+                  />
                 ) : (
                   <ThemedText
                     type="body"
                     style={[
-                      styles.placeholderText,
-                      { color: theme.textSecondary },
+                      styles.brainDumpText,
+                      !content.trim() && { color: theme.textSecondary },
                     ]}
                   >
-                    What made today worth keeping?
+                    {content || "Talk it out or type it out"}
                   </ThemedText>
                 )}
-              </Pressable>
-            )}
-          </View>
-        </Animated.View>
-      </ScrollView>
 
+                {/* Microphone Button */}
+                {(isEditing || !existingEntry) ? (
+                  <Pressable
+                    style={[styles.micButton, { backgroundColor: theme.photoPlaceholder }]}
+                    onPress={handleMicPress}
+                  >
+                    <Feather name="mic" size={18} color={theme.textSecondary} />
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      {/* Fixed Primary Action Button */}
       <View
         style={[
           styles.bottomAction,
-          {
-            paddingBottom: tabBarHeight + Spacing.lg,
-          },
+          { paddingBottom: tabBarHeight + 12 },
         ]}
       >
         <Pressable
           style={[
             styles.primaryButton,
             { backgroundColor: theme.accent },
+            !buttonEnabled && styles.buttonDisabled,
           ]}
           onPress={isEditing ? handleSave : handleKeepThisDay}
+          disabled={!buttonEnabled && isEditing}
         >
           <ThemedText
             type="body"
-            style={[styles.buttonText, { color: theme.buttonText }]}
+            style={[styles.buttonText, { color: theme.text }]}
           >
             {isEditing ? "Save changes" : "Keep this day"}
           </ThemedText>
         </Pressable>
       </View>
 
+      {/* Leave Without Saving Modal */}
+      <Modal
+        visible={showLeaveModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowLeaveModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.backgroundRoot }]}>
+            <ThemedText type="h4" serif style={styles.modalTitle}>
+              Leave without saving?
+            </ThemedText>
+            <ThemedText type="body" style={[styles.modalBody, { color: theme.textSecondary }]}>
+              Your updates to this day will be lost.
+            </ThemedText>
+            <View style={styles.modalButtons}>
+              <Pressable
+                style={[styles.modalButton, { backgroundColor: theme.card }]}
+                onPress={() => setShowLeaveModal(false)}
+              >
+                <ThemedText type="body" style={{ color: theme.text }}>
+                  Keep editing
+                </ThemedText>
+              </Pressable>
+              <Pressable
+                style={[styles.modalButton, { backgroundColor: theme.accent }]}
+                onPress={handleConfirmLeave}
+              >
+                <ThemedText type="body" style={{ color: theme.text }}>
+                  Leave
+                </ThemedText>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Calendar Modal */}
       <CalendarModal
         visible={showCalendar}
         onClose={() => setShowCalendar(false)}
@@ -319,76 +554,186 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    height: HEADER_HEIGHT,
+  headerContainer: {
     zIndex: 10,
   },
-  headerContent: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  titleRow: {
+    height: HEADER_HEIGHT,
+    justifyContent: "center",
     paddingHorizontal: Spacing.lg,
   },
-  headerSpacer: {
-    width: 40,
+  titleText: {
+    fontSize: 26,
   },
-  headerDate: {
-    textAlign: "center",
-    fontSize: 22,
+  dateRow: {
+    height: DATE_ROW_HEIGHT,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.lg,
   },
-  calendarButton: {
-    width: 40,
-    height: 40,
+  chevronButton: {
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
+  },
+  dateTextContainer: {
+    flex: 1,
+    alignItems: "center",
+  },
+  dateText: {
+    fontSize: 16,
+  },
+  calendarButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  keyboardView: {
+    flex: 1,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
+    paddingTop: 12,
   },
   card: {
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    overflow: "hidden",
+    borderRadius: 22,
+    padding: Spacing.lg,
+    position: "relative",
   },
-  editButton: {
+  cardHeaderButton: {
     position: "absolute",
-    top: Spacing.sm,
-    right: Spacing.sm,
+    top: Spacing.lg,
+    right: Spacing.lg,
     zIndex: 20,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-  },
-  editText: {
-    fontWeight: "500",
-  },
-  closeButton: {
-    position: "absolute",
-    top: Spacing.sm,
-    right: Spacing.sm,
-    zIndex: 20,
-    width: 36,
-    height: 36,
+    minWidth: 44,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
   },
-  textContainer: {
-    padding: Spacing.lg,
+  editText: {
+    fontFamily: Fonts.sans.medium,
+    fontWeight: "500",
   },
-  textInput: {
+  photoModule: {
+    marginTop: 28,
+  },
+  photoContainer: {
+    height: PHOTO_HEIGHT,
+    borderRadius: 18,
+    overflow: "hidden",
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mainPhoto: {
+    width: "100%",
+    height: "100%",
+  },
+  emptyPhotoContent: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyPhotoText: {
+    marginTop: Spacing.sm,
+    fontSize: 14,
+  },
+  addPhotoButton: {
+    position: "absolute",
+    top: Spacing.sm,
+    right: Spacing.sm,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removePhotoButton: {
+    position: "absolute",
+    top: Spacing.sm,
+    left: Spacing.sm,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  thumbnailStrip: {
+    flexDirection: "row",
+    marginTop: 10,
+    gap: 8,
+  },
+  thumbnail: {
+    width: THUMBNAIL_SIZE,
+    height: THUMBNAIL_SIZE,
+    borderRadius: 10,
+    borderWidth: 2,
+    overflow: "hidden",
+  },
+  thumbnailImage: {
+    width: "100%",
+    height: "100%",
+  },
+  addThumbnail: {
+    width: THUMBNAIL_SIZE,
+    height: THUMBNAIL_SIZE,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fieldModule: {
+    marginTop: 14,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    marginBottom: Spacing.xs,
+  },
+  headlineInput: {
+    height: 44,
+    borderRadius: 14,
+    paddingHorizontal: 12,
     fontSize: 16,
-    lineHeight: 23.2,
-    minHeight: 120,
   },
-  contentText: {
-    lineHeight: 23.2,
+  headlineDisplay: {
+    height: 44,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    justifyContent: "center",
   },
-  placeholderText: {
-    lineHeight: 23.2,
+  headlineText: {
+    fontSize: 16,
+  },
+  brainDumpContainer: {
+    minHeight: 160,
+    maxHeight: 320,
+    borderRadius: 16,
+    padding: 12,
+    position: "relative",
+  },
+  brainDumpInput: {
+    fontSize: 16,
+    lineHeight: 24,
+    minHeight: 136,
+    paddingBottom: 40,
+  },
+  brainDumpText: {
+    fontSize: 16,
+    lineHeight: 24,
+    paddingBottom: 40,
+  },
+  micButton: {
+    position: "absolute",
+    bottom: 12,
+    right: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
   },
   bottomAction: {
     position: "absolute",
@@ -398,13 +743,49 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
   primaryButton: {
-    height: 52,
-    borderRadius: BorderRadius.md,
+    height: 56,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
+  },
+  buttonDisabled: {
+    opacity: 0.5,
   },
   buttonText: {
     fontFamily: Fonts.sans.medium,
     fontWeight: "500",
+    fontSize: 16,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: Spacing.lg,
+  },
+  modalContent: {
+    width: "100%",
+    maxWidth: 340,
+    borderRadius: 22,
+    padding: Spacing["2xl"],
+  },
+  modalTitle: {
+    textAlign: "center",
+    marginBottom: Spacing.sm,
+  },
+  modalBody: {
+    textAlign: "center",
+    marginBottom: Spacing["2xl"],
+  },
+  modalButtons: {
+    flexDirection: "row",
+    gap: Spacing.md,
+  },
+  modalButton: {
+    flex: 1,
+    height: 48,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

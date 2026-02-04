@@ -1,0 +1,301 @@
+PROMPT FOR REPLIT (Hearth App)
+READ CAREFULLY AND FOLLOW EXACTLY
+
+Objective
+Rebuild the Today tab UI and layout for the Hearth app. The current implementation is incorrect. This screen must feel light, neutral, calm, and intentional. This is a memory keeping app, not a social app, not a photo editor, and not a dark mode experience.
+
+Platform
+iOS first.
+Support iPhone 6.1 to 6.9 inch screens.
+Respect safe areas at top and bottom.
+No content may collide with the notch or home indicator.
+
+GLOBAL VISUAL SYSTEM (THIS IS NON NEGOTIABLE)
+
+Overall background
+Use a light neutral background.
+NOT black.
+NOT dark.
+Target vibe: paper, journal, archive.
+
+Example acceptable range:
+Warm cream or very light beige.
+Example hex ideas (pick one and stay consistent):
+#F6F4EF
+#F4F2ED
+#F7F5F0
+
+Main card background
+The Today content lives inside a single card that sits on top of the background.
+Card color is slightly darker than the background but still very light.
+Example:
+#EEEAE3
+#ECE8E1
+
+The card should feel like a sheet of paper resting on a desk.
+
+Card styling
+Corner radius: 22 pt.
+Very subtle shadow.
+No harsh borders.
+No high contrast outlines.
+
+Input fields (headline + brain dump)
+These MUST be white.
+Pure white or very close to white.
+Example:
+#FFFFFF
+
+They should visually read as “write here”.
+
+Primary accent color
+Muted sage green.
+Soft, calm, not aggressive.
+Example:
+#AEBDAF
+
+Text colors
+Primary text: deep warm charcoal.
+Example:
+#2C2A27
+
+Secondary text (labels, placeholders):
+Muted warm gray.
+Example:
+#8E8A83
+
+Typography
+Use the locked fonts.
+Serif for headers and dates.
+Sans for body text and inputs.
+Do not substitute fonts.
+
+TODAY TAB STRUCTURE (VERY SPECIFIC)
+
+A) STATIC HEADER (DOES NOT SCROLL)
+
+Header container
+Height: 56 pt + safe area.
+Background matches the overall background color.
+Left aligned title text: “Today”
+Font size: 26 pt.
+Vertically centered.
+
+Below header is a fixed date navigation row.
+Height: 44 pt.
+This row also does NOT scroll.
+
+Date row contents
+Centered date text (example: “Wednesday, February 4”).
+Font size: 16 pt.
+
+Left and right chevrons on either side of the date.
+Tap target: 44 x 44 pt.
+Icons visually centered.
+
+Calendar icon on far right of this row.
+Tap target: 44 x 44 pt.
+Icon size: ~18 pt.
+
+No shadows here.
+This area should feel clean and stable.
+
+Spacing below date row: 12 pt.
+
+B) SCROLLABLE CONTENT AREA
+
+Horizontal padding: 16 pt.
+Bottom padding: at least 140 pt to allow space for bottom button and tab bar.
+
+Main Today Card
+Width: screen width minus 32 pt.
+Rounded rectangle.
+Background: card color (slightly darker than background).
+Inner padding: 16 pt.
+
+Inside the Today Card, content is modular and NOT combined into one box.
+
+MODULE 1: PRIMARY PHOTO AREA
+
+This is a standalone photo container at the top of the card.
+
+Photo container height:
+260 pt on large phones.
+220 pt on smaller phones.
+
+Corner radius: 18 pt.
+Background: very light warm gray so letterboxing looks intentional.
+Example:
+#E5E2DC
+
+IMAGE BEHAVIOR (CRITICAL)
+Photos MUST be displayed using aspect fit.
+Nothing is ever cropped.
+No zooming.
+No cutting off edges.
+If the image is tall or wide, letterboxing is allowed.
+The full image must always be visible.
+
+If no photo exists:
+Centered placeholder icon.
+Icon size: 28 pt.
+Text below icon:
+“Add a photo for today”
+Font size: 14 pt.
+Text color: secondary.
+
+Add photo control
+Top right corner of the photo container.
+Circular button.
+Size: 34 pt.
+Plus icon inside.
+Tap target: minimum 44 x 44 pt.
+This opens the photo picker and allows MULTIPLE photos to be selected.
+
+Additional photos strip
+If more than one photo exists, show a horizontal strip BELOW the main photo.
+
+Spacing from photo container: 10 pt.
+Strip height: 56 pt.
+Thumbnail size: 48 pt.
+Corner radius: 10 pt.
+Spacing between thumbnails: 8 pt.
+
+First thumbnail indicates primary photo (subtle outline).
+Tapping a thumbnail swaps it into the main photo area.
+Include a plus thumbnail at the end to add more photos.
+Strip scrolls horizontally if needed.
+
+MODULE 2: DAY HEADLINE FIELD
+
+Spacing from photo area or photo strip: 14 pt.
+
+Label text ABOVE the field:
+“One line headline”
+Font size: 13 pt.
+Text color: secondary.
+
+Headline input field
+Height: 44 pt.
+Background: WHITE.
+Corner radius: 14 pt.
+Padding: 12 pt horizontal.
+
+Placeholder text:
+“What made today worth keeping”
+Font size: 16 pt.
+Placeholder color: muted gray.
+
+This field is visually separate from everything else.
+Do not embed it inside a larger box.
+
+MODULE 3: BRAIN DUMP FIELD
+
+Spacing from headline module: 14 pt.
+
+Label text ABOVE the field:
+“Today’s notes”
+Font size: 13 pt.
+
+Brain dump input field
+Background: WHITE.
+Corner radius: 16 pt.
+Minimum height: 160 pt.
+Max height before internal scroll: 320 pt.
+Padding: 12 pt.
+
+Placeholder text:
+“Talk it out or type it out”
+Font size: 16 pt.
+Placeholder color: secondary.
+
+MICROPHONE BUTTON (REQUIRED)
+Inside the brain dump field.
+Anchored bottom right.
+Circular button.
+Size: 34 pt.
+Mic icon size: ~18 pt.
+Tap target: minimum 44 x 44 pt.
+
+This button activates talk to text and inserts text into the field.
+This is NOT optional and must be visible.
+
+C) PRIMARY ACTION BUTTON (FIXED)
+
+Button text when not editing:
+“Keep this day”
+
+Button text when editing:
+“Save changes”
+
+Button styling
+Height: 56 pt.
+Corner radius: 18 pt.
+Background: sage green accent.
+Text color: dark charcoal.
+Font size: 16 pt.
+
+Button position
+Fixed above the bottom tab bar.
+Horizontal margins align with content (16 pt).
+Spacing above tab bar: 12 pt.
+
+Button behavior
+Disabled when no changes exist.
+Enabled when:
+Photos change
+Headline changes
+Brain dump changes
+
+When keyboard is open, button moves up and remains visible.
+
+D) EDIT MODE BEHAVIOR
+
+Edit entry point
+Text button “Edit” inside the Today Card.
+Position: top right INSIDE the card, above the photo module.
+Tap target: minimum 44 x 44 pt.
+
+When Edit is active:
+Fields become editable.
+Photo controls are visible.
+Primary button switches to “Save changes”.
+
+Exit edit mode
+ONLY ONE exit control.
+An X icon appears in the top right of the Today Card header area.
+Do NOT place another X anywhere else.
+
+Unsaved changes prompt
+If user tries to exit edit mode with unsaved changes:
+Modal dialog appears.
+
+Title:
+“Leave without saving?”
+
+Body:
+“Your updates to this day will be lost.”
+
+Buttons:
+Left: “Keep editing”
+Right: “Leave”
+
+Calendar behavior
+Calendar icon only exists on Today and Timeline.
+Opens a month view overlay with blur background.
+Dots appear under dates with entries.
+Tapping a date jumps directly to that day.
+The Today layout remains identical, only content changes.
+
+STRICT CLEANUP REQUIREMENTS
+Remove all black backgrounds.
+Remove duplicate X icons.
+Ensure header is static and does not scroll.
+Ensure photos are aspect fit and never cropped.
+Ensure headline and brain dump are white and separate.
+Ensure microphone button exists and works.
+
+DELIVERABLE
+Implement the Today tab exactly as described.
+Do not improvise.
+If something is unclear, add a TODO comment instead of guessing.
