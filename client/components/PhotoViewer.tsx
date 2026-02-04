@@ -67,6 +67,7 @@ function ZoomableImage({ uri }: { uri: string }) {
     });
 
   const panGesture = Gesture.Pan()
+    .enabled(false)
     .onUpdate((e) => {
       if (scale.value > 1) {
         translateX.value = savedTranslateX.value + e.translationX;
@@ -154,7 +155,11 @@ export function PhotoViewer({
 
   const renderItem = ({ item }: { item: string }) => (
     <View style={styles.slide}>
-      <ZoomableImage uri={item} />
+      <Image
+        source={{ uri: item }}
+        style={styles.fullImage}
+        contentFit="contain"
+      />
     </View>
   );
 
