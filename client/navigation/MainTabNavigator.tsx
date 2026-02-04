@@ -11,7 +11,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { Fonts } from "@/constants/theme";
 
 export type MainTabParamList = {
-  Today: undefined;
+  Day: undefined;
   Timeline: undefined;
   Settings: undefined;
 };
@@ -23,7 +23,7 @@ export default function MainTabNavigator() {
 
   return (
     <Tab.Navigator
-      initialRouteName="Today"
+      initialRouteName="Day"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.tabIconSelected,
@@ -53,10 +53,10 @@ export default function MainTabNavigator() {
       }}
     >
       <Tab.Screen
-        name="Today"
+        name="Day"
         component={TodayScreen}
         options={{
-          title: "Today",
+          title: "Day",
           tabBarIcon: ({ color, size }) => (
             <Feather name="sun" size={size} color={color} />
           ),

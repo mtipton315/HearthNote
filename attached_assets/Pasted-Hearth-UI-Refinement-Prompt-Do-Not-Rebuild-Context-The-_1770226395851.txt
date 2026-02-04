@@ -1,0 +1,92 @@
+Hearth – UI Refinement Prompt (Do Not Rebuild)
+
+Context:
+The app already exists. Do NOT redesign from scratch. This is a refinement pass to fix layout, interaction, and naming issues on the primary day screen and timeline behavior.
+
+DO NOT change:
+• Fonts
+• Color palette
+• Overall visual style
+• Navigation structure
+• Data model
+
+--------------------------------
+1. Screen Naming
+Rename the “Today” screen to “Day”.
+This screen represents any selected day, not only the current date.
+
+--------------------------------
+2. Header Behavior (Day Screen)
+• Static header that does not scroll
+• Centered title: “Day”
+• Below it: abbreviated date format (ex: “Wed, Feb 4”)
+• Left arrow = previous day
+• Right arrow = next day
+• Calendar icon in upper right
+• Only one close icon ever appears on this screen
+
+--------------------------------
+3. Main Photo Behavior (ALL SCREENS)
+Fix photo scrolling regressions.
+
+Required behavior:
+• Main photo must be swipeable left/right on:
+  - Day screen
+  - Timeline card
+  - Expanded card
+  - Full screen photo viewer
+• Photos must use “contain / fit” behavior
+• Never crop images
+• Swiping must work consistently everywhere
+
+--------------------------------
+4. Thumbnail Row Behavior
+• Thumbnails under the main photo must be horizontally scrollable
+• Thumbnails must remain scrollable in:
+  - Read mode
+  - Edit mode
+• In edit mode only:
+  - Long press to drag and reorder photos
+  - User can set any photo as the primary photo
+
+--------------------------------
+5. Timeline Card Layout Fix
+Adjust layout only. Do not restyle.
+
+Required structure:
+• Card orientation: landscape (2 height x 3 width)
+• Photo block on LEFT side of card
+• Photo block occupies ~40% of card width
+• Thumbnail strip directly under main photo
+• Text block on RIGHT side of card:
+  - Abbreviated date at top
+  - Headline below (larger than preview text)
+  - Notes preview below headline
+• User can swipe photos directly on the card without opening it
+
+--------------------------------
+6. Expanded Card (from Timeline)
+• Clicking a timeline card opens the same layout as the Day screen
+• Swiping photos must work here
+• Tapping main photo opens full screen viewer
+• Full screen viewer must support swipe navigation
+
+--------------------------------
+7. Deletion Behavior
+Add deletion without forcing deep navigation.
+
+• In edit mode:
+  - Trash icon deletes the entry
+• On timeline:
+  - Swipe left on card reveals trash icon
+• Deletion always prompts confirmation
+
+--------------------------------
+8. Primary Action Button
+• “Keep this day” must be solid (not transparent)
+• Button remains fixed at bottom
+• Used to save edits and exit edit mode
+
+--------------------------------
+Goal
+Fix scrolling, layout alignment, naming clarity, and deletion UX without altering existing design decisions or introducing new UI concepts.

@@ -7,6 +7,7 @@ import {
   FlatList,
   NativeSyntheticEvent,
   NativeScrollEvent,
+  Alert,
 } from "react-native";
 import { Image } from "expo-image";
 import Animated, {
@@ -14,7 +15,10 @@ import Animated, {
   useSharedValue,
   withSpring,
   WithSpringConfig,
+  runOnJS,
 } from "react-native-reanimated";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/ThemedText";
@@ -24,6 +28,7 @@ import { Entry } from "@/context/EntriesContext";
 interface TimelineCardProps {
   entry: Entry;
   onPress?: () => void;
+  onDelete?: () => void;
 }
 
 const COLORS = {
@@ -32,6 +37,7 @@ const COLORS = {
   primaryText: "#2F2F2F",
   secondaryText: "#6B6B6B",
   accent: "#AEBDAF",
+  danger: "#D97373",
 };
 
 const springConfig: WithSpringConfig = {
@@ -52,6 +58,8 @@ const THUMBNAIL_RADIUS = 6;
 const THUMBNAIL_SPACING = 6;
 const MAX_THUMBNAILS = 4;
 const CARD_SPACING = 16;
+const DELETE_THRESHOLD = 80;
+const DELETE_BUTTON_WIDTH = 70;
 
 function formatDisplayDate(dateStr: string): string {
   const date = new Date(dateStr + "T12:00:00");
@@ -63,11 +71,13 @@ function formatDisplayDate(dateStr: string): string {
   return date.toLocaleDateString("en-US", options);
 }
 
-export function TimelineCard({ entry, onPress }: TimelineCardProps) {
+export function TimelineCard({ entry, onPress, onDelete }: TimelineCardProps) {
   const { width: screenWidth } = useWindowDimensions();
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
+  const translateX = useSharedValue(0);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const [showDeleteButton, setShowDeleteButton] = useState(false);
   const photoListRef = useRef<FlatList>(null);
 
   const cardWidth = screenWidth - CARD_MARGIN_HORIZONTAL * 2;
@@ -82,13 +92,22 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
   const thumbnailRowHeight = innerHeight * 0.28;
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+    transform: [
+      { translateX: translateX.value },
+      { scale: scale.value }
+    ],
     opacity: opacity.value,
   }));
 
+  const deleteButtonStyle = useAnimatedStyle(() => ({
+    opacity: translateX.value < -20 ? 1 : 0,
+  }));
+
   const handlePressIn = () => {
-    scale.value = withSpring(0.98, springConfig);
-    opacity.value = withSpring(0.9, springConfig);
+    if (translateX.value === 0) {
+      scale.value = withSpring(0.98, springConfig);
+      opacity.value = withSpring(0.9, springConfig);
+    }
   };
 
   const handlePressOut = () => {
@@ -97,8 +116,63 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
   };
 
   const handlePress = () => {
+    if (translateX.value < -20) {
+      translateX.value = withSpring(0, springConfig);
+      setShowDeleteButton(false);
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress?.();
+  };
+
+  const triggerHaptic = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  };
+
+  const setDeleteVisible = (visible: boolean) => {
+    setShowDeleteButton(visible);
+  };
+
+  const panGesture = Gesture.Pan()
+    .activeOffsetX([-10, 10])
+    .onUpdate((event) => {
+      const newX = Math.min(0, Math.max(-DELETE_THRESHOLD, event.translationX));
+      translateX.value = newX;
+    })
+    .onEnd((event) => {
+      if (event.translationX < -DELETE_THRESHOLD / 2) {
+        translateX.value = withSpring(-DELETE_BUTTON_WIDTH, springConfig);
+        runOnJS(setDeleteVisible)(true);
+        runOnJS(triggerHaptic)();
+      } else {
+        translateX.value = withSpring(0, springConfig);
+        runOnJS(setDeleteVisible)(false);
+      }
+    });
+
+  const handleDeletePress = () => {
+    Alert.alert(
+      "Delete this day?",
+      "This will permanently remove all content for this day.",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+          onPress: () => {
+            translateX.value = withSpring(0, springConfig);
+            setShowDeleteButton(false);
+          },
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            onDelete?.();
+          },
+        },
+      ]
+    );
   };
 
   const handlePhotoScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -130,115 +204,150 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
   );
 
   return (
-    <AnimatedPressable
-      onPress={handlePress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      style={[
-        styles.card,
-        {
-          width: cardWidth,
-          height: cardHeight,
-          marginHorizontal: CARD_MARGIN_HORIZONTAL,
-        },
-        animatedStyle,
-      ]}
-      testID={`timeline-card-${entry.id}`}
-    >
-      <View style={styles.cardContent}>
-        {/* Left Column - Photos (40%) */}
-        <View style={[styles.photoColumn, { width: photoColumnWidth }]}>
-          {/* Main Photo with swipe */}
-          <View style={[styles.mainPhotoContainer, { height: mainPhotoHeight }]}>
-            {hasPhotos ? (
-              <FlatList
-                ref={photoListRef}
-                data={entry.photos}
-                renderItem={renderPhotoItem}
-                keyExtractor={(_, index) => index.toString()}
-                horizontal
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                onScroll={handlePhotoScroll}
-                scrollEventThrottle={16}
-                getItemLayout={(_, index) => ({
-                  length: photoColumnWidth,
-                  offset: photoColumnWidth * index,
-                  index,
-                })}
-              />
-            ) : (
-              <View style={styles.photoPlaceholder} />
-            )}
-          </View>
+    <View style={[styles.cardWrapper, { marginHorizontal: CARD_MARGIN_HORIZONTAL }]}>
+      {/* Delete Button (behind the card) */}
+      <Animated.View style={[styles.deleteButtonContainer, deleteButtonStyle]}>
+        <Pressable
+          style={styles.deleteButton}
+          onPress={handleDeletePress}
+          testID={`delete-card-${entry.id}`}
+        >
+          <Feather name="trash-2" size={22} color="#FFFFFF" />
+        </Pressable>
+      </Animated.View>
 
-          {/* Thumbnail Row */}
-          {hasPhotos && photoCount > 1 ? (
-            <View style={[styles.thumbnailRow, { height: thumbnailRowHeight }]}>
-              {entry.photos.slice(0, thumbnailsToShow).map((uri, index) => (
-                <Pressable
-                  key={index}
-                  onPress={() => handleThumbnailPress(index)}
-                  style={[
-                    styles.thumbnailWrapper,
-                    currentPhotoIndex === index && styles.thumbnailActive,
-                  ]}
-                >
-                  <Image
-                    source={{ uri }}
-                    style={styles.thumbnail}
-                    contentFit="cover"
+      <GestureDetector gesture={panGesture}>
+        <AnimatedPressable
+          onPress={handlePress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          style={[
+            styles.card,
+            {
+              width: cardWidth,
+              height: cardHeight,
+            },
+            animatedStyle,
+          ]}
+          testID={`timeline-card-${entry.id}`}
+        >
+          <View style={styles.cardContent}>
+            {/* Left Column - Photos (40%) */}
+            <View style={[styles.photoColumn, { width: photoColumnWidth }]}>
+              {/* Main Photo with swipe */}
+              <View style={[styles.mainPhotoContainer, { height: mainPhotoHeight }]}>
+                {hasPhotos ? (
+                  <FlatList
+                    ref={photoListRef}
+                    data={entry.photos}
+                    renderItem={renderPhotoItem}
+                    keyExtractor={(_, index) => index.toString()}
+                    horizontal
+                    pagingEnabled
+                    showsHorizontalScrollIndicator={false}
+                    onScroll={handlePhotoScroll}
+                    scrollEventThrottle={16}
+                    getItemLayout={(_, index) => ({
+                      length: photoColumnWidth,
+                      offset: photoColumnWidth * index,
+                      index,
+                    })}
                   />
-                  {index === MAX_THUMBNAILS - 1 && extraPhotos > 0 ? (
-                    <View style={styles.thumbnailOverlay}>
-                      <ThemedText style={styles.thumbnailOverlayText}>
-                        +{extraPhotos}
-                      </ThemedText>
-                    </View>
-                  ) : null}
-                </Pressable>
-              ))}
+                ) : (
+                  <View style={styles.photoPlaceholder} />
+                )}
+              </View>
+
+              {/* Thumbnail Row */}
+              {hasPhotos && photoCount > 1 ? (
+                <View style={[styles.thumbnailRow, { height: thumbnailRowHeight }]}>
+                  {entry.photos.slice(0, thumbnailsToShow).map((uri, index) => (
+                    <Pressable
+                      key={index}
+                      onPress={() => handleThumbnailPress(index)}
+                      style={[
+                        styles.thumbnailWrapper,
+                        currentPhotoIndex === index && styles.thumbnailActive,
+                      ]}
+                    >
+                      <Image
+                        source={{ uri }}
+                        style={styles.thumbnail}
+                        contentFit="cover"
+                      />
+                      {index === MAX_THUMBNAILS - 1 && extraPhotos > 0 ? (
+                        <View style={styles.thumbnailOverlay}>
+                          <ThemedText style={styles.thumbnailOverlayText}>
+                            +{extraPhotos}
+                          </ThemedText>
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
             </View>
-          ) : null}
-        </View>
 
-        {/* Right Column - Text (60%) */}
-        <View style={[styles.textColumn, { width: textColumnWidth }]}>
-          <ThemedText
-            style={styles.dateText}
-            numberOfLines={1}
-          >
-            {formatDisplayDate(entry.date)}
-          </ThemedText>
+            {/* Right Column - Text (60%) */}
+            <View style={[styles.textColumn, { width: textColumnWidth }]}>
+              <ThemedText
+                style={styles.dateText}
+                numberOfLines={1}
+              >
+                {formatDisplayDate(entry.date)}
+              </ThemedText>
 
-          {entry.headline?.trim() ? (
-            <ThemedText
-              style={styles.headlineText}
-              numberOfLines={1}
-            >
-              {entry.headline}
-            </ThemedText>
-          ) : null}
+              {entry.headline?.trim() ? (
+                <ThemedText
+                  style={styles.headlineText}
+                  numberOfLines={1}
+                >
+                  {entry.headline}
+                </ThemedText>
+              ) : null}
 
-          {entry.content?.trim() ? (
-            <ThemedText
-              style={styles.bodyText}
-              numberOfLines={3}
-            >
-              {entry.content}
-            </ThemedText>
-          ) : null}
-        </View>
-      </View>
-    </AnimatedPressable>
+              {entry.content?.trim() ? (
+                <ThemedText
+                  style={styles.bodyText}
+                  numberOfLines={3}
+                >
+                  {entry.content}
+                </ThemedText>
+              ) : null}
+            </View>
+          </View>
+        </AnimatedPressable>
+      </GestureDetector>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  cardWrapper: {
+    marginBottom: CARD_SPACING,
+    position: "relative",
+  },
+  deleteButtonContainer: {
+    position: "absolute",
+    right: 0,
+    top: 0,
+    bottom: CARD_SPACING,
+    width: DELETE_BUTTON_WIDTH,
+    justifyContent: "center",
+    alignItems: "center",
+    borderTopRightRadius: CARD_BORDER_RADIUS,
+    borderBottomRightRadius: CARD_BORDER_RADIUS,
+    backgroundColor: COLORS.danger,
+  },
+  deleteButton: {
+    width: "100%",
+    height: "100%",
+    justifyContent: "center",
+    alignItems: "center",
+  },
   card: {
     backgroundColor: COLORS.cardBackground,
     borderRadius: CARD_BORDER_RADIUS,
-    marginBottom: CARD_SPACING,
     overflow: "hidden",
   },
   cardContent: {

@@ -35,8 +35,8 @@ const THUMBNAIL_SIZE = 48;
 function formatHeaderDate(dateStr: string): string {
   const date = new Date(dateStr + "T12:00:00");
   const options: Intl.DateTimeFormatOptions = {
-    weekday: "long",
-    month: "long",
+    weekday: "short",
+    month: "short",
     day: "numeric",
   };
   return date.toLocaleDateString("en-US", options);
@@ -56,12 +56,13 @@ export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
-  const { getEntryByDate, addEntry, updateEntry, getDatesWithEntries } = useEntries();
+  const { getEntryByDate, addEntry, updateEntry, deleteEntry, getDatesWithEntries } = useEntries();
 
   const [selectedDate, setSelectedDate] = useState(getTodayDateString());
   const [isEditing, setIsEditing] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [pendingDate, setPendingDate] = useState<string | null>(null);
 
   const existingEntry = getEntryByDate(selectedDate);
@@ -199,8 +200,21 @@ export default function TodayScreen() {
 
   const handleMicPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    // TODO: Implement talk-to-text functionality
     Alert.alert("Voice Input", "Talk-to-text feature coming soon.");
+  };
+
+  const handleDeletePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setShowDeleteModal(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (existingEntry) {
+      await deleteEntry(existingEntry.id);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    setShowDeleteModal(false);
+    setIsEditing(false);
   };
 
   const datesWithEntries = getDatesWithEntries();
@@ -220,7 +234,7 @@ export default function TodayScreen() {
         {/* Title Row */}
         <View style={styles.titleRow}>
           <ThemedText type="h3" serif style={styles.titleText}>
-            Today
+            Day
           </ThemedText>
         </View>
 
@@ -277,16 +291,28 @@ export default function TodayScreen() {
               Shadows.card,
             ]}
           >
-            {/* Edit/Close Button */}
+            {/* Edit/Close/Delete Buttons */}
             {isEditing ? (
-              <Pressable 
-                style={styles.cardHeaderButton} 
-                onPress={handleCancelEdit}
-                testID="close-edit-button"
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <Feather name="x" size={22} color={theme.textSecondary} />
-              </Pressable>
+              <View style={styles.cardHeaderButtons}>
+                <Pressable 
+                  style={styles.cardHeaderButton} 
+                  onPress={handleCancelEdit}
+                  testID="close-edit-button"
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Feather name="x" size={22} color={theme.textSecondary} />
+                </Pressable>
+                {existingEntry ? (
+                  <Pressable 
+                    style={styles.cardHeaderButton} 
+                    onPress={handleDeletePress}
+                    testID="delete-entry-button"
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Feather name="trash-2" size={20} color="#D97373" />
+                  </Pressable>
+                ) : null}
+              </View>
             ) : existingEntry ? (
               <Pressable 
                 style={styles.cardHeaderButton} 
@@ -547,6 +573,43 @@ export default function TodayScreen() {
         </View>
       </Modal>
 
+      {/* Delete Confirmation Modal */}
+      <Modal
+        visible={showDeleteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeleteModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.backgroundRoot }]}>
+            <ThemedText type="h4" serif style={styles.modalTitle}>
+              Delete this day?
+            </ThemedText>
+            <ThemedText type="body" style={[styles.modalBody, { color: theme.textSecondary }]}>
+              This will permanently remove all content for this day.
+            </ThemedText>
+            <View style={styles.modalButtons}>
+              <Pressable
+                style={[styles.modalButton, { backgroundColor: theme.card }]}
+                onPress={() => setShowDeleteModal(false)}
+              >
+                <ThemedText type="body" style={{ color: theme.text }}>
+                  Cancel
+                </ThemedText>
+              </Pressable>
+              <Pressable
+                style={[styles.modalButton, { backgroundColor: "#D97373" }]}
+                onPress={handleConfirmDelete}
+              >
+                <ThemedText type="body" style={{ color: "#FFFFFF" }}>
+                  Delete
+                </ThemedText>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Calendar Modal */}
       <CalendarModal
         visible={showCalendar}
@@ -616,11 +679,15 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     position: "relative",
   },
-  cardHeaderButton: {
+  cardHeaderButtons: {
     position: "absolute",
     top: Spacing.sm,
     right: Spacing.sm,
     zIndex: 100,
+    flexDirection: "row",
+    gap: 4,
+  },
+  cardHeaderButton: {
     minWidth: 44,
     minHeight: 44,
     alignItems: "center",
