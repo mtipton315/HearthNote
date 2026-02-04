@@ -1,0 +1,67 @@
+UPDATE REQUIRED: PHOTO REORDERING + SET MAIN PHOTO (EDIT MODE ONLY)
+
+Context: Hearth app. Each day has an ordered array: photos[]. The “main photo” everywhere in the UI is simply photos[0]. The rest follow in order.
+
+Goal: In EDIT MODE, user can:
+1) Rearrange photos by drag-and-drop
+2) Set any photo as the main photo (moves it to index 0)
+3) Delete photos
+4) Add photos
+Outside EDIT MODE, photos are read-only and cannot be rearranged.
+
+––––––––––––––––
+DATA RULES (LOCK THESE IN)
+––––––––––––––––
+• photos[] order controls display order everywhere.
+• The main photo is always photos[0].
+• Changing main photo = move selected photo to index 0 (do not duplicate).
+• Reordering must persist when user taps “Save changes”.
+• If user exits without saving, revert to the last saved order.
+
+––––––––––––––––
+EDIT MODE UI BEHAVIOR
+––––––––––––––––
+In the expanded day view (the pop-up card):
+• There is an Edit button that enters edit mode.
+• While in edit mode:
+  - Thumbnails row becomes draggable for reordering.
+  - Long press on a thumbnail enters drag mode.
+  - Dragging a thumbnail reorders photos[] live in the UI.
+  - Provide subtle haptic feedback on pick up and drop (if supported).
+  - Show a small drag handle icon on thumbnails in edit mode only (optional but preferred).
+
+Set Main Photo:
+• In edit mode, each thumbnail has a quick action:
+  Option A (preferred): Tap a small star icon on the thumbnail to “Set as main”
+  Option B: Long press opens a small action sheet with:
+    - Set as main
+    - Delete
+    - Cancel
+• When “Set as main” is chosen:
+  - Move that photo to index 0
+  - Update the main big photo immediately
+  - Update the thumbnail order immediately
+
+Delete:
+• In edit mode, allow delete from the thumbnail action sheet or a small trash icon.
+• If deleting the current main photo (index 0), the next photo becomes index 0 automatically.
+• If deleting leaves zero photos, show the empty photo placeholder.
+
+Add:
+• In edit mode, include a + thumbnail tile at the end of the thumbnails row.
+• Tapping + opens photo picker and appends new photos to the end of photos[].
+
+––––––––––––––––
+SAVE + EXIT RULES
+––––––––––––––––
+• “Save changes” commits the updated photos[] order and main photo selection.
+• If user taps X or taps outside to close while edits are unsaved:
+  show confirmation modal:
+  “Leave without saving?”
+  Buttons: “Leave” and “Keep editing”
+• If user leaves without saving: revert photos[] to last saved order.
+
+––––––––––––––––
+DO NOT CHANGE ANYTHING ELSE
+––––––––––––––––
+Do not change colors, fonts, layout spacing, button copy, or navigation. Only add edit-mode photo reordering and set-main-photo behavior as specified.

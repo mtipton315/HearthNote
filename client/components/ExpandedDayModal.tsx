@@ -19,6 +19,7 @@ import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 
 import { ThemedText } from "@/components/ThemedText";
 import { PhotoViewer } from "@/components/PhotoViewer";
@@ -33,6 +34,8 @@ const COLORS = {
   secondaryText: "#6B6B6B",
   icon: "#5F6B5B",
   accent: "#AEBDAF",
+  danger: "#D97373",
+  star: "#E5B84C",
 };
 
 interface ExpandedDayModalProps {
@@ -42,9 +45,10 @@ interface ExpandedDayModalProps {
 }
 
 const PHOTO_BORDER_RADIUS = 12;
-const THUMBNAIL_SIZE = 48;
+const THUMBNAIL_SIZE = 56;
 const THUMBNAIL_RADIUS = 8;
 const MODAL_HORIZONTAL_MARGIN = 16;
+const ADD_BUTTON_SIZE = 56;
 
 function formatDisplayDate(dateStr: string): string {
   const date = new Date(dateStr + "T12:00:00");
@@ -68,6 +72,7 @@ export function ExpandedDayModal({
   const [isEditing, setIsEditing] = useState(false);
   const [headline, setHeadline] = useState("");
   const [content, setContent] = useState("");
+  const [editablePhotos, setEditablePhotos] = useState<string[]>([]);
   const [hasChanges, setHasChanges] = useState(false);
   const [showPhotoViewer, setShowPhotoViewer] = useState(false);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
@@ -76,14 +81,17 @@ export function ExpandedDayModal({
   const photoAreaWidth = screenWidth - MODAL_HORIZONTAL_MARGIN * 2 - 40;
 
   useEffect(() => {
-    if (entry) {
+    if (entry && visible) {
       setHeadline(entry.headline || "");
       setContent(entry.content || "");
+      setEditablePhotos([...entry.photos]);
       setHasChanges(false);
       setIsEditing(false);
       setCurrentPhotoIndex(0);
     }
   }, [entry, visible]);
+
+  const displayPhotos = isEditing ? editablePhotos : (entry?.photos || []);
 
   const handleClose = () => {
     if (isEditing && hasChanges) {
@@ -93,9 +101,12 @@ export function ExpandedDayModal({
         [
           { text: "Keep editing", style: "cancel" },
           {
-            text: "Discard",
+            text: "Leave",
             style: "destructive",
             onPress: () => {
+              setEditablePhotos([...(entry?.photos || [])]);
+              setHeadline(entry?.headline || "");
+              setContent(entry?.content || "");
               setIsEditing(false);
               setHasChanges(false);
               onClose();
@@ -110,6 +121,7 @@ export function ExpandedDayModal({
 
   const handleEdit = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setEditablePhotos([...(entry?.photos || [])]);
     setIsEditing(true);
   };
 
@@ -117,7 +129,7 @@ export function ExpandedDayModal({
     if (!entry) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     
-    await updateEntry(entry.id, content, entry.photos, headline);
+    await updateEntry(entry.id, content, editablePhotos, headline);
     
     setIsEditing(false);
     setHasChanges(false);
@@ -134,8 +146,10 @@ export function ExpandedDayModal({
   };
 
   const handlePhotoPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setShowPhotoViewer(true);
+    if (!isEditing && displayPhotos.length > 0) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setShowPhotoViewer(true);
+    }
   };
 
   const handlePhotoViewerClose = (finalIndex: number) => {
@@ -149,24 +163,92 @@ export function ExpandedDayModal({
   const handlePhotoScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = event.nativeEvent.contentOffset.x;
     const index = Math.round(offsetX / photoAreaWidth);
-    if (index !== currentPhotoIndex && index >= 0 && index < (entry?.photos?.length || 0)) {
+    if (index !== currentPhotoIndex && index >= 0 && index < displayPhotos.length) {
       setCurrentPhotoIndex(index);
     }
   };
 
   const handleThumbnailPress = (index: number) => {
-    setCurrentPhotoIndex(index);
-    photoListRef.current?.scrollToIndex({ index, animated: true });
+    if (!isEditing) {
+      setCurrentPhotoIndex(index);
+      photoListRef.current?.scrollToIndex({ index, animated: true });
+    }
+  };
+
+  const handleSetAsMain = (index: number) => {
+    if (index === 0) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    
+    const newPhotos = [...editablePhotos];
+    const [photo] = newPhotos.splice(index, 1);
+    newPhotos.unshift(photo);
+    setEditablePhotos(newPhotos);
+    setCurrentPhotoIndex(0);
+    setHasChanges(true);
+    
+    setTimeout(() => {
+      photoListRef.current?.scrollToIndex({ index: 0, animated: true });
+    }, 100);
+  };
+
+  const handleDeletePhoto = (index: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    
+    const newPhotos = [...editablePhotos];
+    newPhotos.splice(index, 1);
+    setEditablePhotos(newPhotos);
+    setHasChanges(true);
+    
+    if (currentPhotoIndex >= newPhotos.length) {
+      setCurrentPhotoIndex(Math.max(0, newPhotos.length - 1));
+    }
+  };
+
+  const handleAddPhoto = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsMultipleSelection: true,
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets.length > 0) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        const newUris = result.assets.map(asset => asset.uri);
+        setEditablePhotos([...editablePhotos, ...newUris]);
+        setHasChanges(true);
+      }
+    } catch (error) {
+      console.error("Error picking images:", error);
+    }
+  };
+
+  const handleMovePhoto = (fromIndex: number, direction: "left" | "right") => {
+    const toIndex = direction === "left" ? fromIndex - 1 : fromIndex + 1;
+    if (toIndex < 0 || toIndex >= editablePhotos.length) return;
+    
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    
+    const newPhotos = [...editablePhotos];
+    const [photo] = newPhotos.splice(fromIndex, 1);
+    newPhotos.splice(toIndex, 0, photo);
+    setEditablePhotos(newPhotos);
+    setHasChanges(true);
+    
+    if (currentPhotoIndex === fromIndex) {
+      setCurrentPhotoIndex(toIndex);
+    }
   };
 
   if (!entry) return null;
 
-  const hasPhotos = entry.photos && entry.photos.length > 0;
+  const hasPhotos = displayPhotos.length > 0;
 
   const renderPhotoItem = ({ item }: { item: string }) => (
     <Pressable
       onPress={handlePhotoPress}
       style={[styles.photoSlide, { width: photoAreaWidth }]}
+      disabled={isEditing}
     >
       <Image
         source={{ uri: item }}
@@ -175,6 +257,74 @@ export function ExpandedDayModal({
       />
     </Pressable>
   );
+
+  const renderThumbnail = (uri: string, index: number) => {
+    const isMain = index === 0;
+    
+    return (
+      <View key={index} style={styles.thumbnailContainer}>
+        <Pressable
+          onPress={() => handleThumbnailPress(index)}
+          style={[
+            styles.thumbnailWrapper,
+            currentPhotoIndex === index && styles.thumbnailSelected,
+          ]}
+        >
+          <Image
+            source={{ uri }}
+            style={styles.thumbnail}
+            contentFit="cover"
+          />
+        </Pressable>
+        
+        {isEditing ? (
+          <View style={styles.thumbnailActions}>
+            {!isMain ? (
+              <Pressable
+                onPress={() => handleSetAsMain(index)}
+                style={styles.thumbnailActionButton}
+                testID={`set-main-${index}`}
+              >
+                <Feather name="star" size={14} color={COLORS.star} />
+              </Pressable>
+            ) : (
+              <View style={[styles.thumbnailActionButton, styles.mainIndicator]}>
+                <Feather name="star" size={14} color="#FFFFFF" />
+              </View>
+            )}
+            <Pressable
+              onPress={() => handleDeletePhoto(index)}
+              style={styles.thumbnailActionButton}
+              testID={`delete-photo-${index}`}
+            >
+              <Feather name="trash-2" size={14} color={COLORS.danger} />
+            </Pressable>
+          </View>
+        ) : null}
+        
+        {isEditing && displayPhotos.length > 1 ? (
+          <View style={styles.reorderButtons}>
+            {index > 0 ? (
+              <Pressable
+                onPress={() => handleMovePhoto(index, "left")}
+                style={styles.reorderButton}
+              >
+                <Feather name="chevron-left" size={12} color={COLORS.icon} />
+              </Pressable>
+            ) : <View style={styles.reorderButtonPlaceholder} />}
+            {index < displayPhotos.length - 1 ? (
+              <Pressable
+                onPress={() => handleMovePhoto(index, "right")}
+                style={styles.reorderButton}
+              >
+                <Feather name="chevron-right" size={12} color={COLORS.icon} />
+              </Pressable>
+            ) : <View style={styles.reorderButtonPlaceholder} />}
+          </View>
+        ) : null}
+      </View>
+    );
+  };
 
   return (
     <Modal
@@ -244,9 +394,9 @@ export function ExpandedDayModal({
                   <View style={styles.mainPhotoContainer}>
                     <FlatList
                       ref={photoListRef}
-                      data={entry.photos}
+                      data={displayPhotos}
                       renderItem={renderPhotoItem}
-                      keyExtractor={(_, index) => index.toString()}
+                      keyExtractor={(item, index) => `${item}-${index}`}
                       horizontal
                       pagingEnabled
                       showsHorizontalScrollIndicator={false}
@@ -257,29 +407,39 @@ export function ExpandedDayModal({
                         offset: photoAreaWidth * index,
                         index,
                       })}
+                      scrollEnabled={!isEditing}
                     />
                   </View>
 
-                  {entry.photos.length > 1 ? (
-                    <View style={styles.thumbnailRow}>
-                      {entry.photos.map((uri, index) => (
-                        <Pressable
-                          key={index}
-                          onPress={() => handleThumbnailPress(index)}
-                          style={[
-                            styles.thumbnailWrapper,
-                            currentPhotoIndex === index && styles.thumbnailSelected,
-                          ]}
-                        >
-                          <Image
-                            source={{ uri }}
-                            style={styles.thumbnail}
-                            contentFit="cover"
-                          />
-                        </Pressable>
-                      ))}
-                    </View>
-                  ) : null}
+                  <ScrollView 
+                    horizontal 
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.thumbnailScrollView}
+                    contentContainerStyle={styles.thumbnailScrollContent}
+                  >
+                    {displayPhotos.map((uri, index) => renderThumbnail(uri, index))}
+                    
+                    {isEditing ? (
+                      <Pressable
+                        onPress={handleAddPhoto}
+                        style={styles.addPhotoButton}
+                        testID="add-photo-button"
+                      >
+                        <Feather name="plus" size={24} color={COLORS.icon} />
+                      </Pressable>
+                    ) : null}
+                  </ScrollView>
+                </View>
+              ) : isEditing ? (
+                <View style={styles.photoSection}>
+                  <Pressable
+                    onPress={handleAddPhoto}
+                    style={styles.emptyPhotoPlaceholder}
+                    testID="add-first-photo"
+                  >
+                    <Feather name="image" size={32} color={COLORS.secondaryText} />
+                    <ThemedText style={styles.addPhotoText}>Add photos</ThemedText>
+                  </Pressable>
                 </View>
               ) : null}
 
@@ -329,7 +489,7 @@ export function ExpandedDayModal({
       {showPhotoViewer && hasPhotos ? (
         <PhotoViewer
           visible={true}
-          photos={entry.photos}
+          photos={displayPhotos}
           initialIndex={currentPhotoIndex}
           onClose={handlePhotoViewerClose}
         />
@@ -409,10 +569,15 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  thumbnailRow: {
-    flexDirection: "row",
+  thumbnailScrollView: {
     marginTop: 12,
+  },
+  thumbnailScrollContent: {
     gap: 8,
+    flexDirection: "row",
+  },
+  thumbnailContainer: {
+    alignItems: "center",
   },
   thumbnailWrapper: {
     width: THUMBNAIL_SIZE,
@@ -429,6 +594,70 @@ const styles = StyleSheet.create({
   thumbnail: {
     width: "100%",
     height: "100%",
+  },
+  thumbnailActions: {
+    flexDirection: "row",
+    marginTop: 4,
+    gap: 4,
+  },
+  thumbnailActionButton: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.cardBackground,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(0, 0, 0, 0.1)",
+  },
+  mainIndicator: {
+    backgroundColor: COLORS.star,
+    borderColor: COLORS.star,
+  },
+  reorderButtons: {
+    flexDirection: "row",
+    marginTop: 2,
+    gap: 2,
+  },
+  reorderButton: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(0, 0, 0, 0.05)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  reorderButtonPlaceholder: {
+    width: 20,
+    height: 20,
+  },
+  addPhotoButton: {
+    width: THUMBNAIL_SIZE,
+    height: THUMBNAIL_SIZE,
+    borderRadius: THUMBNAIL_RADIUS,
+    backgroundColor: COLORS.background,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: COLORS.secondaryText,
+    borderStyle: "dashed",
+  },
+  emptyPhotoPlaceholder: {
+    width: "100%",
+    aspectRatio: 4 / 3,
+    borderRadius: PHOTO_BORDER_RADIUS,
+    backgroundColor: COLORS.background,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: COLORS.secondaryText,
+    borderStyle: "dashed",
+  },
+  addPhotoText: {
+    marginTop: 8,
+    fontSize: 14,
+    color: COLORS.secondaryText,
+    fontFamily: Fonts.sans.regular,
   },
   fieldSection: {
     marginBottom: 20,
