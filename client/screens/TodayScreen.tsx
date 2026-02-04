@@ -257,11 +257,22 @@ export default function TodayScreen() {
           },
         ]}
       >
-        {/* Title Row */}
+        {/* Title Row - matches Timeline layout */}
         <View style={styles.titleRow}>
+          <View style={styles.headerSpacer} />
           <ThemedText type="h3" serif style={styles.titleText}>
             Day
           </ThemedText>
+          <Pressable
+            style={styles.calendarButton}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setShowCalendar(true);
+            }}
+            testID="day-calendar-button"
+          >
+            <Feather name="calendar" size={22} color="#5F6B5B" />
+          </Pressable>
         </View>
 
         {/* Date Navigation Row */}
@@ -278,16 +289,6 @@ export default function TodayScreen() {
 
           <Pressable style={styles.chevronButton} onPress={handleNextDate}>
             <Feather name="chevron-right" size={24} color={theme.text} />
-          </Pressable>
-
-          <Pressable
-            style={styles.calendarButton}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setShowCalendar(true);
-            }}
-          >
-            <Feather name="calendar" size={18} color={theme.text} />
           </Pressable>
         </View>
       </View>
@@ -671,9 +672,13 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     height: HEADER_HEIGHT,
-    justifyContent: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: Spacing.lg,
+  },
+  headerSpacer: {
+    width: 44,
   },
   titleText: {
     fontSize: 26,
@@ -683,6 +688,7 @@ const styles = StyleSheet.create({
     height: DATE_ROW_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: Spacing.lg,
   },
   chevronButton: {
