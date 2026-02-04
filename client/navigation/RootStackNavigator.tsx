@@ -1,12 +1,15 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+
 import MainTabNavigator from "@/navigation/MainTabNavigator";
-import ModalScreen from "@/screens/ModalScreen";
+import EntryDetailScreen from "@/screens/EntryDetailScreen";
+import EntryEditorScreen from "@/screens/EntryEditorScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
   Main: undefined;
-  Modal: undefined;
+  EntryDetail: { entryId: string };
+  EntryEditor: { entryId?: string; date?: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -22,11 +25,19 @@ export default function RootStackNavigator() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="Modal"
-        component={ModalScreen}
+        name="EntryDetail"
+        component={EntryDetailScreen}
         options={{
           presentation: "modal",
-          headerTitle: "Modal",
+          headerTitle: "",
+        }}
+      />
+      <Stack.Screen
+        name="EntryEditor"
+        component={EntryEditorScreen}
+        options={{
+          presentation: "modal",
+          headerTitle: "",
         }}
       />
     </Stack.Navigator>

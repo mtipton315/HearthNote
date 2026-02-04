@@ -1,12 +1,13 @@
 import { Text, type TextProps } from "react-native";
 
 import { useTheme } from "@/hooks/useTheme";
-import { Typography } from "@/constants/theme";
+import { Typography, Fonts } from "@/constants/theme";
 
 export type ThemedTextProps = TextProps & {
   lightColor?: string;
   darkColor?: string;
   type?: "h1" | "h2" | "h3" | "h4" | "body" | "small" | "link";
+  serif?: boolean;
 };
 
 export function ThemedText({
@@ -14,6 +15,7 @@ export function ThemedText({
   lightColor,
   darkColor,
   type = "body",
+  serif = false,
   ...rest
 }: ThemedTextProps) {
   const { theme, isDark } = useTheme();
@@ -55,7 +57,25 @@ export function ThemedText({
     }
   };
 
+  const getFontFamily = () => {
+    if (serif) {
+      const weight = getTypeStyle().fontWeight;
+      return weight === "500" ? Fonts.serif.medium : Fonts.serif.regular;
+    }
+    const weight = getTypeStyle().fontWeight;
+    return weight === "500" || weight === "600" || weight === "700" 
+      ? Fonts.sans.medium 
+      : Fonts.sans.regular;
+  };
+
   return (
-    <Text style={[{ color: getColor() }, getTypeStyle(), style]} {...rest} />
+    <Text
+      style={[
+        { color: getColor(), fontFamily: getFontFamily() },
+        getTypeStyle(),
+        style,
+      ]}
+      {...rest}
+    />
   );
 }

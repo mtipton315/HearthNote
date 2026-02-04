@@ -1,30 +1,49 @@
 import { Platform } from "react-native";
 
-const tintColorLight = "#007AFF";
-const tintColorDark = "#0A84FF";
+// Hearth Color Palette
+const HearthColors = {
+  warmCream: "#F6F1EB",
+  softCharcoal: "#2E2B28",
+  mutedClay: "#8A7F74",
+  quietMoss: "#4F6B5A",
+  fadedSage: "#A9B8AE",
+  white: "#FFFFFF",
+};
 
 export const Colors = {
   light: {
-    text: "#11181C",
-    buttonText: "#FFFFFF",
-    tabIconDefault: "#687076",
-    tabIconSelected: tintColorLight,
-    link: "#007AFF",
-    backgroundRoot: "#FFFFFF", // Elevation 0
-    backgroundDefault: "#F2F2F2", // Elevation 1
-    backgroundSecondary: "#E6E6E6", // Elevation 2
-    backgroundTertiary: "#D9D9D9", // Elevation 3
+    text: HearthColors.softCharcoal,
+    textSecondary: HearthColors.mutedClay,
+    buttonText: HearthColors.warmCream,
+    tabIconDefault: HearthColors.mutedClay,
+    tabIconSelected: HearthColors.quietMoss,
+    link: HearthColors.quietMoss,
+    accent: HearthColors.quietMoss,
+    accentSecondary: HearthColors.fadedSage,
+    backgroundRoot: HearthColors.warmCream,
+    backgroundDefault: HearthColors.warmCream,
+    backgroundSecondary: "#EDE8E2",
+    backgroundTertiary: "#E4DED7",
+    divider: HearthColors.mutedClay,
+    card: HearthColors.warmCream,
+    cardBorder: "#E4DED7",
   },
   dark: {
-    text: "#ECEDEE",
-    buttonText: "#FFFFFF",
-    tabIconDefault: "#9BA1A6",
-    tabIconSelected: tintColorDark,
-    link: "#0A84FF",
-    backgroundRoot: "#1F2123", // Elevation 0
-    backgroundDefault: "#2A2C2E", // Elevation 1
-    backgroundSecondary: "#353739", // Elevation 2
-    backgroundTertiary: "#404244", // Elevation 3
+    text: HearthColors.warmCream,
+    textSecondary: HearthColors.fadedSage,
+    buttonText: HearthColors.warmCream,
+    tabIconDefault: HearthColors.fadedSage,
+    tabIconSelected: HearthColors.fadedSage,
+    link: HearthColors.fadedSage,
+    accent: HearthColors.fadedSage,
+    accentSecondary: HearthColors.quietMoss,
+    backgroundRoot: "#1A1917",
+    backgroundDefault: "#242220",
+    backgroundSecondary: "#2E2B28",
+    backgroundTertiary: "#3A3633",
+    divider: "#3A3633",
+    card: "#242220",
+    cardBorder: "#3A3633",
   },
 };
 
@@ -45,7 +64,7 @@ export const Spacing = {
 export const BorderRadius = {
   xs: 8,
   sm: 12,
-  md: 18,
+  md: 16,
   lg: 24,
   xl: 30,
   "2xl": 40,
@@ -57,26 +76,26 @@ export const Typography = {
   h1: {
     fontSize: 32,
     lineHeight: 40,
-    fontWeight: "700" as const,
+    fontWeight: "500" as const,
   },
   h2: {
     fontSize: 28,
     lineHeight: 36,
-    fontWeight: "700" as const,
+    fontWeight: "500" as const,
   },
   h3: {
     fontSize: 24,
     lineHeight: 32,
-    fontWeight: "600" as const,
+    fontWeight: "500" as const,
   },
   h4: {
     fontSize: 20,
     lineHeight: 28,
-    fontWeight: "600" as const,
+    fontWeight: "500" as const,
   },
   body: {
     fontSize: 16,
-    lineHeight: 24,
+    lineHeight: 26,
     fontWeight: "400" as const,
   },
   small: {
@@ -87,32 +106,34 @@ export const Typography = {
   link: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "400" as const,
+    fontWeight: "500" as const,
   },
 };
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: "system-ui",
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: "ui-serif",
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: "ui-rounded",
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: "ui-monospace",
+export const Fonts = {
+  serif: {
+    regular: "Fraunces_400Regular",
+    medium: "Fraunces_500Medium",
   },
-  default: {
-    sans: "normal",
-    serif: "serif",
-    rounded: "normal",
-    mono: "monospace",
+  sans: {
+    regular: "Inter_400Regular",
+    medium: "Inter_500Medium",
   },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded:
-      "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+};
+
+export const Shadows = {
+  subtle: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
-});
+  card: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+};
