@@ -25,8 +25,8 @@ const COLORS = {
   background: "#F6F4EF",
   cardBackground: "#EEEAE3",
   inputBackground: "#FFFFFF",
-  primaryText: "#2E2A26",
-  secondaryText: "#6F6A63",
+  primaryText: "#2F2F2F",
+  secondaryText: "#6B6B6B",
   icon: "#5F6B5B",
   accent: "#AEBDAF",
 };
