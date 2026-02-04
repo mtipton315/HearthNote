@@ -143,20 +143,26 @@ interface Entry {
 
 **Static Header:**
 - Header height: 72px
-- "Timeline" title centered (22pt, Fraunces)
+- "Timeline" title centered (22pt, Fraunces serif)
 - Calendar icon in upper right (#5F6B5B)
 - Background: #F6F4EF
 
 **Timeline Card Geometry:**
 - Landscape cards with 3:2 aspect ratio (width * 2/3 = height)
 - Card width: screen width - 32px (16px margins each side)
-- Card background: #EEEAE3, corner radius 18px
-- Inner padding: 14px, space between cards: 14px
+- Card background: #EEEAE3, corner radius 16px
+- Inner padding: 14px, space between cards: 16px
 
-**Card Layout (60/40 split):**
-- Left column (60%): Date, headline (18pt), body preview (2-3 lines)
-- Right column (40%): Main photo (70% of column height, aspect-fit)
-- Thumbnails below main photo (32x32, max 4, +N overlay)
+**Card Layout (40/60 split - IMAGE LEFT, TEXT RIGHT):**
+- Left column (40%): Main photo with swipe, thumbnails below (28x28, max 4, +N overlay)
+- Right column (60%): Date (abbreviated: "Sun, Feb 1"), headline (17pt), body preview (2-3 lines)
+- Photos use aspect-fit (contain, never cropped)
+- Swipe horizontally on photo to cycle through images
+
+**Card Colors:**
+- Primary text: #2F2F2F
+- Secondary text (date, body): #6B6B6B
+- Accent (active elements): #AEBDAF
 
 **Card Tap Behavior:**
 - Opens ExpandedDayModal (blurred background)
