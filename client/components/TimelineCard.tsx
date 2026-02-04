@@ -100,6 +100,16 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
           {formatDisplayDate(entry.date)}
         </ThemedText>
         
+        {entry.headline?.trim() ? (
+          <ThemedText
+            type="body"
+            style={[styles.headline, { color: theme.text }]}
+            numberOfLines={1}
+          >
+            {entry.headline}
+          </ThemedText>
+        ) : null}
+        
         {entry.content.trim() ? (
           <ThemedText
             type="body"
@@ -132,8 +142,14 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: 18,
-    marginBottom: Spacing.sm,
+    marginBottom: Spacing.xs,
     fontFamily: Fonts.serif.regular,
+  },
+  headline: {
+    fontSize: 16,
+    marginBottom: Spacing.xs,
+    fontFamily: Fonts.sans.medium,
+    fontWeight: "500",
   },
   preview: {
     fontSize: 15,

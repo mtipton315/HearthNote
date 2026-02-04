@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export interface Entry {
   id: string;
   date: string;
+  headline?: string;
   content: string;
   photos: string[];
   createdAt: string;
@@ -13,8 +14,8 @@ export interface Entry {
 interface EntriesContextType {
   entries: Entry[];
   isLoading: boolean;
-  addEntry: (content: string, photos: string[], date?: string) => Promise<Entry>;
-  updateEntry: (id: string, content: string, photos: string[]) => Promise<void>;
+  addEntry: (content: string, photos: string[], date?: string, headline?: string) => Promise<Entry>;
+  updateEntry: (id: string, content: string, photos: string[], headline?: string) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
   getEntryByDate: (date: string) => Entry | undefined;
   getEntryById: (id: string) => Entry | undefined;
@@ -67,13 +68,14 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     loadEntries();
   }, []);
 
-  const addEntry = async (content: string, photos: string[], date?: string): Promise<Entry> => {
+  const addEntry = async (content: string, photos: string[], date?: string, headline?: string): Promise<Entry> => {
     const now = new Date().toISOString();
     const entryDate = date || formatDate(new Date());
     
     const newEntry: Entry = {
       id: generateId(),
       date: entryDate,
+      headline: headline || "",
       content,
       photos,
       createdAt: now,
@@ -90,10 +92,10 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     return newEntry;
   };
 
-  const updateEntry = async (id: string, content: string, photos: string[]) => {
+  const updateEntry = async (id: string, content: string, photos: string[], headline?: string) => {
     const updatedEntries = entries.map((entry) =>
       entry.id === id
-        ? { ...entry, content, photos, updatedAt: new Date().toISOString() }
+        ? { ...entry, content, photos, headline: headline ?? entry.headline, updatedAt: new Date().toISOString() }
         : entry
     );
     
