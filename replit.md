@@ -18,7 +18,9 @@ client/
 ├── components/
 │   ├── CalendarModal.tsx     # Month calendar with entry dots
 │   ├── EmptyState.tsx        # Empty state with illustration
-│   ├── TimelineCard.tsx      # Timeline entry card
+│   ├── ExpandedDayModal.tsx  # Modal for viewing/editing timeline entries
+│   ├── PhotoViewer.tsx       # Fullscreen photo carousel with zoom
+│   ├── TimelineCard.tsx      # Landscape timeline entry card (3:2 ratio)
 │   ├── ThemedText.tsx        # Typography with Fraunces/Inter fonts
 │   └── ...
 ├── constants/
@@ -99,7 +101,7 @@ interface Entry {
 ### Today Tab (Updated Layout)
 
 **Static Header (does not scroll):**
-- Title row: 56pt height, left-aligned "Today" (26pt, Fraunces)
+- Title row: 56pt height, CENTERED "Today" (26pt, Fraunces)
 - Date navigation row: 44pt height with:
   - Left/right chevrons to navigate days
   - Centered date text (16pt)
@@ -137,11 +139,36 @@ interface Entry {
 - X button replaces Edit when in edit mode
 - "Leave without saving?" modal for unsaved changes
 
-### Timeline Tab
-- Entries ordered chronologically (oldest at top, newest at bottom)
-- Entry cards with date (Fraunces), headline, and 2-line content preview
-- Photo thumbnail (4:3 ratio) when available
-- Calendar modal with dots for days with entries
+### Timeline Tab (Updated Layout)
+
+**Static Header:**
+- Header height: 72px
+- "Timeline" title centered (22pt, Fraunces)
+- Calendar icon in upper right (#5F6B5B)
+- Background: #F6F4EF
+
+**Timeline Card Geometry:**
+- Landscape cards with 3:2 aspect ratio (width * 2/3 = height)
+- Card width: screen width - 32px (16px margins each side)
+- Card background: #EEEAE3, corner radius 18px
+- Inner padding: 14px, space between cards: 14px
+
+**Card Layout (60/40 split):**
+- Left column (60%): Date, headline (18pt), body preview (2-3 lines)
+- Right column (40%): Main photo (70% of column height, aspect-fit)
+- Thumbnails below main photo (32x32, max 4, +N overlay)
+
+**Card Tap Behavior:**
+- Opens ExpandedDayModal (blurred background)
+- Modal shows: X close (upper left), Edit button (upper right)
+- Date, photo viewer, headline, notes
+- Edit mode allows editing headline/content
+
+**Fullscreen Photo Viewer:**
+- Background: #F6F4EF
+- Swipe horizontally for carousel
+- Pinch-to-zoom enabled
+- Aspect-fit (never cropped)
 
 ### Settings Tab
 - Account: Name input
