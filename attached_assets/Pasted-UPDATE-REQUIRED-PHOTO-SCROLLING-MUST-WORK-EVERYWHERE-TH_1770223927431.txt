@@ -1,0 +1,62 @@
+UPDATE REQUIRED: PHOTO SCROLLING MUST WORK EVERYWHERE THE MAIN BIG PHOTO APPEARS
+
+Context: Hearth app. Photos are stored as an ordered array per day. There is always a “currentPhotoIndex” for that day.
+
+Goal: The user must be able to swipe left and right on the MAIN BIG PHOTO on every screen where it appears, and it should scroll through ALL photos for that day. This includes:
+1) Timeline screen cards (the main photo inside each timeline card)
+2) Expanded day view (the pop-up card that opens after tapping a timeline card)
+3) Full screen photo viewer (opened by tapping the big photo)
+
+Make the main big photo a horizontal swipeable carousel in all 3 contexts.
+
+––––––––––––––––
+1) TIMELINE CARD MAIN PHOTO SWIPE
+––––––––––––––––
+On the Timeline screen, each landscape card has a main photo on the LEFT side.
+Requirement:
+• User can swipe left and right directly on that main photo.
+• Swiping cycles through that day’s photo array.
+• The photo must NOT be cropped (contain behavior).
+• Swiping must NOT trigger opening the card.
+• Tapping anywhere else on the card opens the expanded day view.
+Implementation detail:
+• The main photo area should be a horizontally paged component (carousel) with gesture handling.
+• Ensure swipe gesture has priority inside the image area, and tap gesture opens only when user taps outside the image area.
+
+––––––––––––––––
+2) EXPANDED DAY VIEW MAIN PHOTO SWIPE
+––––––––––––––––
+When a timeline card is tapped, it opens the expanded day view.
+Requirement:
+• The main big photo at top must also be a swipeable carousel.
+• Swiping left and right cycles through ALL photos for that day.
+• Swiping updates the selected thumbnail highlight below.
+• The main photo must stay “contain” (no cropping).
+• Tapping the big photo opens the full screen viewer starting on the currently viewed photo index.
+
+––––––––––––––––
+3) FULL SCREEN PHOTO VIEWER SWIPE
+––––––––––––––––
+When the user taps the big photo in expanded view, it opens full screen viewer.
+Requirement:
+• User can swipe left/right to move through all photos.
+• Display an index indicator at the top: “current / total” (example: 2 / 12).
+• The viewer opens on the same currentPhotoIndex that was selected in expanded view.
+• The viewer must allow smooth paging.
+• X closes the viewer and returns to expanded view at the same photo index.
+
+––––––––––––––––
+STATE SYNC RULE (VERY IMPORTANT)
+––––––––––––––––
+All three contexts must share consistent photo index behavior:
+• Each day has: photos[], currentPhotoIndex
+• Swiping updates currentPhotoIndex
+• Tapping a thumbnail sets currentPhotoIndex
+• Full screen viewer opens at currentPhotoIndex and updates it as user swipes
+• When closing full screen viewer, expanded view remains on the same currentPhotoIndex
+
+––––––––––––––––
+DO NOT CHANGE ANYTHING ELSE
+––––––––––––––––
+• Do not change layout, fonts, colors, spacing, or button copy.
+• Only fix the swipe-to-scroll behavior on the main big photo everywhere it appears.
