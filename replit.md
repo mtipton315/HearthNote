@@ -18,17 +18,14 @@ client/
 ├── components/
 │   ├── CalendarModal.tsx     # Month calendar with entry dots
 │   ├── EmptyState.tsx        # Empty state with illustration
-│   ├── EntryCard.tsx         # Journal entry preview card
-│   ├── FloatingButton.tsx    # FAB for adding entries
-│   ├── PhotoArea.tsx         # Photo carousel with thumbnails
-│   ├── SettingsRow.tsx       # Settings list item
-│   ├── SettingsSection.tsx   # Settings group container
+│   ├── TimelineCard.tsx      # Timeline entry card
 │   ├── ThemedText.tsx        # Typography with Fraunces/Inter fonts
 │   └── ...
 ├── constants/
 │   └── theme.ts              # Hearth color palette, spacing, typography
 ├── context/
-│   └── EntriesContext.tsx    # Entry state management with AsyncStorage
+│   ├── EntriesContext.tsx    # Entry state management with AsyncStorage
+│   └── SettingsContext.tsx   # User preferences management
 ├── hooks/
 │   ├── useTheme.ts           # Theme access hook
 │   └── useScreenOptions.ts   # Navigation screen options
@@ -36,11 +33,9 @@ client/
 │   ├── MainTabNavigator.tsx  # Today, Timeline, Settings tabs
 │   └── RootStackNavigator.tsx # Main stack with modals
 └── screens/
-    ├── TodayScreen.tsx       # Current day entry with photo/text
+    ├── TodayScreen.tsx       # Current day entry with modular layout
     ├── TimelineScreen.tsx    # All entries chronologically
-    ├── SettingsScreen.tsx    # App preferences
-    ├── EntryDetailScreen.tsx # Full entry view modal
-    └── EntryEditorScreen.tsx # Create/edit entry modal
+    └── SettingsScreen.tsx    # App preferences
 
 assets/images/
 ├── icon.png                  # App icon (hearth flame)
@@ -52,23 +47,25 @@ assets/images/
 
 ## Design Guidelines
 
-### Color Palette
-- **Primary Background**: #F6F1EB (warm cream)
-- **Primary Text**: #2E2B28 (soft charcoal)
-- **Secondary Text**: #8A7F74 (muted clay)
-- **Accent**: #4F6B5A (quiet moss green)
-- **Secondary Accent**: #A9B8AE (faded sage)
+### Color Palette (Updated)
+- **Background**: #F6F4EF (light neutral cream)
+- **Card Background**: #EEEAE3 (slightly darker, paper-like)
+- **Input Background**: #FFFFFF (pure white)
+- **Photo Placeholder**: #E5E2DC (warm gray)
+- **Primary Text**: #2C2A27 (deep warm charcoal)
+- **Secondary Text**: #8E8A83 (muted warm gray)
+- **Accent**: #AEBDAF (muted sage green)
 
 ### Typography
 - **Fraunces** (serif): Headers, dates, titles
-- **Inter** (sans-serif): Body text, buttons, labels
+- **Inter** (sans-serif): Body text, inputs, buttons, labels
 
 ### Principles
-- Calm, warm, paper-like aesthetic
-- No all-caps text
+- Light, neutral, calm, paper-like aesthetic
+- NOT dark or black backgrounds
 - Generous spacing and line height
-- Subtle animations with slow, intentional motion
-- Cards with 16px rounded corners
+- Subtle shadows on cards
+- Cards with 22px rounded corners
 
 ## Running the App
 
@@ -89,7 +86,8 @@ npm run server:dev  # Start Express backend (port 5000)
 interface Entry {
   id: string;
   date: string;        // YYYY-MM-DD format
-  content: string;     // Journal text
+  headline?: string;   // One-line summary
+  content: string;     // Brain dump / notes
   photos: string[];    // Array of photo URIs
   createdAt: string;   // ISO timestamp
   updatedAt: string;   // ISO timestamp
@@ -98,29 +96,62 @@ interface Entry {
 
 ## Key Features
 
-### Today Tab
-- Fixed header (64px) with centered date and calendar icon
-- Single day card with:
-  - Photo area (4:3 aspect ratio) with swipe navigation
-  - Photo thumbnails when multiple photos exist
-  - Text entry with placeholder "What made today worth keeping?"
-- Read-only by default, tap Edit or "Keep this day" to enable editing
-- "Keep this day" / "Save changes" primary button at bottom
-- Calendar modal for navigating to different days (shows dots for days with entries)
+### Today Tab (Updated Layout)
+
+**Static Header (does not scroll):**
+- Title row: 56pt height, left-aligned "Today" (26pt, Fraunces)
+- Date navigation row: 44pt height with:
+  - Left/right chevrons to navigate days
+  - Centered date text (16pt)
+  - Calendar icon on far right (18pt)
+
+**Today Card (modular structure):**
+- Card background: #EEEAE3, corner radius 22pt
+- Edit/X button in top-right inside card
+
+**Module 1: Photo Area**
+- Height: 260pt (large) / 220pt (small phones)
+- Corner radius: 18pt
+- Photos displayed with aspect-fit (never cropped)
+- Add photo button: top-right, circular, 34pt
+- Thumbnail strip when multiple photos exist
+
+**Module 2: Headline Field**
+- Label: "One line headline" (13pt, secondary)
+- Input: height 44pt, WHITE background, radius 14pt
+- Placeholder: "What made today worth keeping"
+
+**Module 3: Brain Dump Field**
+- Label: "Today's notes" (13pt)
+- Input: WHITE background, radius 16pt, min height 160pt
+- Placeholder: "Talk it out or type it out"
+- Microphone button: bottom-right, 34pt circular
+
+**Primary Action Button (fixed above tab bar):**
+- Height: 56pt, radius 18pt
+- Background: sage green (#AEBDAF)
+- Text: "Keep this day" or "Save changes"
+
+**Edit Mode:**
+- Edit button appears when entry exists
+- X button replaces Edit when in edit mode
+- "Leave without saving?" modal for unsaved changes
 
 ### Timeline Tab
-- Entries grouped by month/year
-- Entry cards with date, photo thumbnail, and content preview
-- Tap to open full entry in modal
+- Entries ordered chronologically (oldest at top, newest at bottom)
+- Entry cards with date (Fraunces), headline, and 2-line content preview
+- Photo thumbnail (4:3 ratio) when available
+- Calendar modal with dots for days with entries
 
 ### Settings Tab
-- Profile section with avatar and entry count
-- Daily reminder toggle
-- About and Privacy info
-
-### Entry Modals
-- EntryDetail: Full read-only view with edit/delete options
-- EntryEditor: Photo and text editing with save/discard confirmation
+- Account: Name input
+- Privacy & Security: App Lock toggle
+- Backups: iCloud backup toggle, Restore button
+- Reminders: Daily reminder toggle with time picker
+- Data: Export and Delete options
+- Experience: Calendar dots toggle, Start screen selector
+- About: Version, Privacy policy, Contact, Copyright
+- Footer: Entry count display
 
 ## User Preferences
 - Offline-first design - all data stored locally
