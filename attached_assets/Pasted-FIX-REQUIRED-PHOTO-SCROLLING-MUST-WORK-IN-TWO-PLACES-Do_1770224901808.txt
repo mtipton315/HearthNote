@@ -1,0 +1,35 @@
+FIX REQUIRED: PHOTO SCROLLING MUST WORK IN TWO PLACES
+
+Do not change anything else. Only implement the two scrolling behaviors below.
+
+1) THUMBNAIL STRIP SCROLLING (UNDER MAIN PHOTO IN EXPANDED DAY VIEW)
+Where: Expanded day view (the pop-up day screen) directly under the main photo.
+Requirement:
+• The thumbnail row must be horizontally scrollable when thumbnails exceed the visible width.
+• User can swipe left or right on the thumbnail strip to scroll through all thumbnails.
+• Thumbnails must never wrap to a second line.
+• The + add tile (when in edit mode) remains at the end of the scrollable row.
+• Tapping any thumbnail selects it and updates the main photo immediately.
+• If currently in edit mode, scrolling must still work. Drag to reorder should activate only on long press, not on normal swipe scrolling.
+
+Implementation note:
+• Use a horizontal scroll container for the thumbnail row (not a static row).
+• Ensure gesture priority: normal horizontal swipe = scroll. Long press then drag = reorder.
+
+2) FULL SCREEN PHOTO VIEWER MUST ALLOW SWIPING THROUGH ALL PHOTOS
+Where: When user taps the main photo in the expanded day view to view it larger (full screen viewer).
+Requirement:
+• Full screen viewer opens showing the selected photo.
+• User can swipe left or right to move through every photo for that day.
+• Show a top center index indicator like “2 / 12”.
+• There is a single X in the upper left to exit the full screen viewer.
+• Swiping works on the big photo itself (no tiny arrows only, swiping must work).
+• The viewer should start on whichever photo was tapped or currently selected as main.
+
+Interaction rules:
+• This full screen viewer is read-only unless user is already in edit mode.
+• If user is in edit mode and opens full screen viewer, it is still swipeable. Editing actions remain in the main expanded view, not inside the full screen viewer.
+
+TECH REQUIREMENT:
+• Use a paged horizontal swipe component for the full screen viewer (page snapping).
+• Ensure the photo displays with “fit” behavior so nothing is cropped (contain, not cover).
