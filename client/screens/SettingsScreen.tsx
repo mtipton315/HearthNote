@@ -166,9 +166,8 @@ export default function SettingsScreen() {
         return;
       }
 
-      const isAvailable = await Sharing.isAvailableAsync();
-      if (!isAvailable) {
-        Alert.alert("Not Available", "Sharing is not available on this device. Please run the app on a physical device.");
+      if (Platform.OS === "web") {
+        Alert.alert("Not Available", "Export is only available on iOS and Android devices via Expo Go.");
         return;
       }
 
@@ -192,12 +191,11 @@ export default function SettingsScreen() {
       await Sharing.shareAsync(filePath, {
         UTI: "public.json",
         mimeType: "application/json",
-        dialogTitle: "Save or Share Your Journal Export",
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (error) {
-      console.error("Export error:", error);
-      Alert.alert("Export Failed", "There was an error exporting your data. Please try again.");
+    } catch (error: any) {
+      console.error("Export error:", error?.message || error);
+      Alert.alert("Export Failed", `Error: ${error?.message || "Unknown error"}. Please try again.`);
     }
   };
 
@@ -250,9 +248,8 @@ export default function SettingsScreen() {
         return;
       }
 
-      const isAvailable = await Sharing.isAvailableAsync();
-      if (!isAvailable) {
-        Alert.alert("Not Available", "Sharing is not available on this device. Please run the app on a physical device.");
+      if (Platform.OS === "web") {
+        Alert.alert("Not Available", "PDF export is only available on iOS and Android devices via Expo Go.");
         return;
       }
 
@@ -270,12 +267,11 @@ export default function SettingsScreen() {
       await Sharing.shareAsync(uri, {
         UTI: "com.adobe.pdf",
         mimeType: "application/pdf",
-        dialogTitle: "Save or Share Your Journal PDF",
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (error) {
-      console.error("PDF export error:", error);
-      Alert.alert("Export Failed", "There was an error creating the PDF. Please try again.");
+    } catch (error: any) {
+      console.error("PDF export error:", error?.message || error);
+      Alert.alert("Export Failed", `Error: ${error?.message || "Unknown error"}. Please try again.`);
     }
   };
 
@@ -660,8 +656,9 @@ export default function SettingsScreen() {
             </ThemedText>
             <Pressable
               style={[styles.modalButton, { backgroundColor: theme.accent }]}
-              onPress={() => {
+              onPress={async () => {
                 setShowExportModal(false);
+                await new Promise(resolve => setTimeout(resolve, 300));
                 exportAsJSON();
               }}
             >
@@ -671,8 +668,9 @@ export default function SettingsScreen() {
             </Pressable>
             <Pressable
               style={[styles.modalButton, { backgroundColor: theme.accent }]}
-              onPress={() => {
+              onPress={async () => {
                 setShowExportModal(false);
+                await new Promise(resolve => setTimeout(resolve, 300));
                 exportAsPDF();
               }}
             >
