@@ -9,16 +9,20 @@ import {
   Alert,
   Linking,
   Modal,
+  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import * as Haptics from "expo-haptics";
+import { documentDirectory, writeAsStringAsync, moveAsync, EncodingType } from "expo-file-system/legacy";
+import { isAvailableAsync, shareAsync } from "expo-sharing";
+import { printToFileAsync } from "expo-print";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
 import { useSettings } from "@/context/SettingsContext";
-import { useEntries } from "@/context/EntriesContext";
+import { useEntries, Entry } from "@/context/EntriesContext";
 import { Spacing, BorderRadius, Fonts } from "@/constants/theme";
 
 const HEADER_HEIGHT = 64;
@@ -117,6 +121,8 @@ export default function SettingsScreen() {
   const { entries, clearAllEntries } = useEntries();
 
   const [showTimePicker, setShowTimePicker] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const handleToggle = useCallback(
     (key: keyof typeof settings, value: boolean) => {
@@ -143,46 +149,146 @@ export default function SettingsScreen() {
     [updateSettings]
   );
 
+  const formatDateForDisplay = (dateStr: string): string => {
+    const date = new Date(dateStr + "T00:00:00");
+    return date.toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  };
+
+  const exportAsJSON = async () => {
+    try {
+      if (entries.length === 0) {
+        Alert.alert("No Data", "There are no entries to export.");
+        return;
+      }
+
+      const exportData = {
+        exportDate: new Date().toISOString(),
+        appVersion: APP_VERSION,
+        entries: entries.map((entry) => ({
+          ...entry,
+          photos: entry.photos.length > 0 ? `${entry.photos.length} photo(s) - photos stored locally` : [],
+        })),
+      };
+
+      const jsonContent = JSON.stringify(exportData, null, 2);
+      const fileName = `hearth-export-${new Date().toISOString().split("T")[0]}.json`;
+      const filePath = `${documentDirectory}${fileName}`;
+
+      await writeAsStringAsync(filePath, jsonContent, {
+        encoding: EncodingType.UTF8,
+      });
+
+      if (await isAvailableAsync()) {
+        await shareAsync(filePath, {
+          mimeType: "application/json",
+          dialogTitle: "Export Hearth Data",
+        });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      } else {
+        Alert.alert("Export Complete", `Data saved to ${fileName}`);
+      }
+    } catch (error) {
+      console.error("Export error:", error);
+      Alert.alert("Export Failed", "There was an error exporting your data.");
+    }
+  };
+
+  const generatePDFContent = (entriesToExport: Entry[]): string => {
+    const pages = entriesToExport.map((entry) => {
+      const formattedDate = formatDateForDisplay(entry.date);
+      const headline = entry.headline || "";
+      const content = entry.content || "";
+      const photoCount = entry.photos.length;
+
+      return `
+        <div style="page-break-after: always; padding: 40px; font-family: Georgia, serif; min-height: 100vh; box-sizing: border-box;">
+          <div style="text-align: center; margin-bottom: 40px;">
+            <h1 style="font-size: 28px; color: #2C2A27; margin: 0; font-weight: 500;">${formattedDate}</h1>
+          </div>
+          ${headline ? `<h2 style="font-size: 22px; color: #2C2A27; margin: 0 0 24px 0; font-weight: 500; text-align: center; font-style: italic;">"${headline}"</h2>` : ""}
+          ${photoCount > 0 ? `<p style="text-align: center; color: #8E8A83; font-size: 14px; margin-bottom: 24px;">${photoCount} photo${photoCount > 1 ? "s" : ""} attached</p>` : ""}
+          <div style="font-size: 16px; line-height: 1.8; color: #2C2A27; white-space: pre-wrap;">${content}</div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="UTF-8">
+          <style>
+            @page { margin: 0; size: letter; }
+            body { margin: 0; padding: 0; background: #F6F4EF; }
+          </style>
+        </head>
+        <body>
+          <div style="padding: 40px; text-align: center; page-break-after: always; background: #F6F4EF;">
+            <h1 style="font-family: Georgia, serif; font-size: 48px; color: #2C2A27; margin-top: 100px;">Hearth</h1>
+            <p style="font-family: Georgia, serif; font-size: 18px; color: #8E8A83; margin-top: 20px;">Your memories, preserved</p>
+            <p style="font-family: Arial, sans-serif; font-size: 14px; color: #8E8A83; margin-top: 60px;">Exported on ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</p>
+            <p style="font-family: Arial, sans-serif; font-size: 14px; color: #8E8A83;">${entriesToExport.length} ${entriesToExport.length === 1 ? "entry" : "entries"}</p>
+          </div>
+          ${pages}
+        </body>
+      </html>
+    `;
+  };
+
+  const exportAsPDF = async () => {
+    try {
+      if (entries.length === 0) {
+        Alert.alert("No Data", "There are no entries to export.");
+        return;
+      }
+
+      const sortedEntries = [...entries].sort(
+        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+      );
+
+      const htmlContent = generatePDFContent(sortedEntries);
+
+      const { uri } = await printToFileAsync({
+        html: htmlContent,
+        base64: false,
+      });
+
+      if (await isAvailableAsync()) {
+        const fileName = `hearth-journal-${new Date().toISOString().split("T")[0]}.pdf`;
+        const newPath = `${documentDirectory}${fileName}`;
+        await moveAsync({ from: uri, to: newPath });
+        
+        await shareAsync(newPath, {
+          mimeType: "application/pdf",
+          dialogTitle: "Share Hearth Journal",
+        });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      } else {
+        Alert.alert("Export Complete", "PDF created successfully.");
+      }
+    } catch (error) {
+      console.error("PDF export error:", error);
+      Alert.alert("Export Failed", "There was an error creating the PDF.");
+    }
+  };
+
   const handleExportData = useCallback(() => {
-    Alert.alert("Export your data", "Choose an export format", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Export as ZIP",
-        onPress: () => {
-          Alert.alert(
-            "Export Started",
-            "Your data will be exported as a ZIP file."
-          );
-        },
-      },
-      {
-        text: "Export as PDF",
-        onPress: () => {
-          Alert.alert(
-            "Export Started",
-            "Your data will be exported as a PDF."
-          );
-        },
-      },
-    ]);
+    setShowExportModal(true);
   }, []);
 
   const handleDeleteAllData = useCallback(() => {
-    Alert.alert(
-      "Delete all data",
-      "This will permanently delete all stored days.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            clearAllEntries();
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          },
-        },
-      ]
-    );
+    setShowDeleteModal(true);
+  }, []);
+
+  const confirmDeleteAllData = useCallback(() => {
+    clearAllEntries();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setShowDeleteModal(false);
   }, [clearAllEntries]);
 
   const handleContactSupport = useCallback(() => {
@@ -532,6 +638,94 @@ export default function SettingsScreen() {
           </View>
         </Pressable>
       </Modal>
+
+      <Modal
+        visible={showExportModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowExportModal(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setShowExportModal(false)}
+        >
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
+            <ThemedText type="h4" style={[styles.modalTitle, { color: theme.text }]}>
+              Export your data
+            </ThemedText>
+            <ThemedText type="body" style={[styles.modalSubtitle, { color: theme.textSecondary }]}>
+              Choose an export format
+            </ThemedText>
+            <Pressable
+              style={[styles.modalButton, { backgroundColor: theme.accent }]}
+              onPress={() => {
+                setShowExportModal(false);
+                exportAsJSON();
+              }}
+            >
+              <ThemedText type="body" style={{ color: "#FFFFFF" }}>
+                Export as JSON
+              </ThemedText>
+            </Pressable>
+            <Pressable
+              style={[styles.modalButton, { backgroundColor: theme.accent }]}
+              onPress={() => {
+                setShowExportModal(false);
+                exportAsPDF();
+              }}
+            >
+              <ThemedText type="body" style={{ color: "#FFFFFF" }}>
+                Export as PDF
+              </ThemedText>
+            </Pressable>
+            <Pressable
+              style={[styles.modalButtonCancel, { borderColor: theme.divider }]}
+              onPress={() => setShowExportModal(false)}
+            >
+              <ThemedText type="body" style={{ color: theme.text }}>
+                Cancel
+              </ThemedText>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showDeleteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeleteModal(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setShowDeleteModal(false)}
+        >
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
+            <ThemedText type="h4" style={[styles.modalTitle, { color: theme.text }]}>
+              Delete all data
+            </ThemedText>
+            <ThemedText type="body" style={[styles.modalSubtitle, { color: theme.textSecondary }]}>
+              This will permanently delete all stored days. This action cannot be undone.
+            </ThemedText>
+            <Pressable
+              style={[styles.modalButton, { backgroundColor: "#D97373" }]}
+              onPress={confirmDeleteAllData}
+            >
+              <ThemedText type="body" style={{ color: "#FFFFFF" }}>
+                Delete All Data
+              </ThemedText>
+            </Pressable>
+            <Pressable
+              style={[styles.modalButtonCancel, { borderColor: theme.divider }]}
+              onPress={() => setShowDeleteModal(false)}
+            >
+              <ThemedText type="body" style={{ color: theme.text }}>
+                Cancel
+              </ThemedText>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -658,5 +852,40 @@ const styles = StyleSheet.create({
   timeOptionText: {
     fontSize: 16,
     textAlign: "center",
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.5)",
+    padding: Spacing.xl,
+  },
+  modalContent: {
+    width: "100%",
+    maxWidth: 340,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.xl,
+  },
+  modalTitle: {
+    textAlign: "center",
+    marginBottom: Spacing.sm,
+  },
+  modalSubtitle: {
+    textAlign: "center",
+    marginBottom: Spacing.xl,
+  },
+  modalButton: {
+    height: 48,
+    borderRadius: BorderRadius.md,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: Spacing.md,
+  },
+  modalButtonCancel: {
+    height: 48,
+    borderRadius: BorderRadius.md,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
   },
 });
