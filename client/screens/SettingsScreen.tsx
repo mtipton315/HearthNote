@@ -14,9 +14,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import * as Haptics from "expo-haptics";
-import { cacheDirectory, writeAsStringAsync, EncodingType } from "expo-file-system/legacy";
+import { documentDirectory, writeAsStringAsync, EncodingType } from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import * as Print from "expo-print";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
@@ -121,8 +120,8 @@ export default function SettingsScreen() {
   const { entries, clearAllEntries } = useEntries();
 
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [showExportModal, setShowExportModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const handleToggle = useCallback(
     (key: keyof typeof settings, value: boolean) => {
@@ -159,125 +158,69 @@ export default function SettingsScreen() {
     });
   };
 
-  const exportAsJSON = async () => {
-    try {
-      if (entries.length === 0) {
-        Alert.alert("No Data", "There are no entries to export.");
-        return;
-      }
+  const handleExportData = async () => {
+    console.log("EXPORT: pressed");
+    
+    if (Platform.OS === "web") {
+      Alert.alert("Not Available", "Export is only available on iOS and Android devices via Expo Go.");
+      return;
+    }
 
-      if (Platform.OS === "web") {
-        Alert.alert("Not Available", "Export is only available on iOS and Android devices via Expo Go.");
-        return;
-      }
+    if (entries.length === 0) {
+      Alert.alert("No Data", "There are no entries to export.");
+      return;
+    }
+
+    setIsExporting(true);
+
+    try {
+      console.log(`EXPORT: loaded ${entries.length} entries`);
+
+      const dateStr = new Date().toISOString().split("T")[0];
+      const fileName = `Hearth_Export_${dateStr}.json`;
+      const filePath = `${documentDirectory}${fileName}`;
 
       const exportData = {
-        exportDate: new Date().toISOString(),
-        appVersion: APP_VERSION,
+        app: "Hearth",
+        exportVersion: 1,
+        createdAt: new Date().toISOString(),
+        entryCount: entries.length,
         entries: entries.map((entry) => ({
-          ...entry,
-          photos: entry.photos.length > 0 ? `${entry.photos.length} photo(s) - photos stored locally` : [],
+          id: entry.id,
+          date: entry.date,
+          headline: entry.headline || "",
+          notes: entry.content || "",
+          photos: entry.photos,
+          createdAt: entry.createdAt,
+          updatedAt: entry.updatedAt,
         })),
       };
 
       const jsonContent = JSON.stringify(exportData, null, 2);
-      const fileName = `hearth-export-${new Date().toISOString().split("T")[0]}.json`;
-      const filePath = `${cacheDirectory}${fileName}`;
 
       await writeAsStringAsync(filePath, jsonContent, {
         encoding: EncodingType.UTF8,
       });
 
+      console.log(`EXPORT: wrote file to ${filePath}`);
+      console.log("EXPORT: opening share sheet");
+
       await Sharing.shareAsync(filePath, {
-        UTI: "public.json",
         mimeType: "application/json",
+        UTI: "public.json",
       });
+
+      console.log("EXPORT: success");
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert("Export Ready", "Your data has been exported successfully.");
     } catch (error: any) {
-      console.error("Export error:", error?.message || error);
-      Alert.alert("Export Failed", `Error: ${error?.message || "Unknown error"}. Please try again.`);
+      const errorMsg = error?.message || String(error) || "Unknown error";
+      console.log(`EXPORT: error ${errorMsg}`);
+      Alert.alert("Export Failed", `Error: ${errorMsg}`);
+    } finally {
+      setIsExporting(false);
     }
   };
-
-  const generatePDFContent = (entriesToExport: Entry[]): string => {
-    const pages = entriesToExport.map((entry) => {
-      const formattedDate = formatDateForDisplay(entry.date);
-      const headline = entry.headline || "";
-      const content = entry.content || "";
-      const photoCount = entry.photos.length;
-
-      return `
-        <div style="page-break-after: always; padding: 40px; font-family: Georgia, serif; min-height: 100vh; box-sizing: border-box;">
-          <div style="text-align: center; margin-bottom: 40px;">
-            <h1 style="font-size: 28px; color: #2C2A27; margin: 0; font-weight: 500;">${formattedDate}</h1>
-          </div>
-          ${headline ? `<h2 style="font-size: 22px; color: #2C2A27; margin: 0 0 24px 0; font-weight: 500; text-align: center; font-style: italic;">"${headline}"</h2>` : ""}
-          ${photoCount > 0 ? `<p style="text-align: center; color: #8E8A83; font-size: 14px; margin-bottom: 24px;">${photoCount} photo${photoCount > 1 ? "s" : ""} attached</p>` : ""}
-          <div style="font-size: 16px; line-height: 1.8; color: #2C2A27; white-space: pre-wrap;">${content}</div>
-        </div>
-      `;
-    }).join("");
-
-    return `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="UTF-8">
-          <style>
-            @page { margin: 0; size: letter; }
-            body { margin: 0; padding: 0; background: #F6F4EF; }
-          </style>
-        </head>
-        <body>
-          <div style="padding: 40px; text-align: center; page-break-after: always; background: #F6F4EF;">
-            <h1 style="font-family: Georgia, serif; font-size: 48px; color: #2C2A27; margin-top: 100px;">Hearth</h1>
-            <p style="font-family: Georgia, serif; font-size: 18px; color: #8E8A83; margin-top: 20px;">Your memories, preserved</p>
-            <p style="font-family: Arial, sans-serif; font-size: 14px; color: #8E8A83; margin-top: 60px;">Exported on ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</p>
-            <p style="font-family: Arial, sans-serif; font-size: 14px; color: #8E8A83;">${entriesToExport.length} ${entriesToExport.length === 1 ? "entry" : "entries"}</p>
-          </div>
-          ${pages}
-        </body>
-      </html>
-    `;
-  };
-
-  const exportAsPDF = async () => {
-    try {
-      if (entries.length === 0) {
-        Alert.alert("No Data", "There are no entries to export.");
-        return;
-      }
-
-      if (Platform.OS === "web") {
-        Alert.alert("Not Available", "PDF export is only available on iOS and Android devices via Expo Go.");
-        return;
-      }
-
-      const sortedEntries = [...entries].sort(
-        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-      );
-
-      const htmlContent = generatePDFContent(sortedEntries);
-
-      const { uri } = await Print.printToFileAsync({
-        html: htmlContent,
-        base64: false,
-      });
-
-      await Sharing.shareAsync(uri, {
-        UTI: "com.adobe.pdf",
-        mimeType: "application/pdf",
-      });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (error: any) {
-      console.error("PDF export error:", error?.message || error);
-      Alert.alert("Export Failed", `Error: ${error?.message || "Unknown error"}. Please try again.`);
-    }
-  };
-
-  const handleExportData = useCallback(() => {
-    setShowExportModal(true);
-  }, []);
 
   const handleDeleteAllData = useCallback(() => {
     setShowDeleteModal(true);
@@ -438,11 +381,12 @@ export default function SettingsScreen() {
 
         <SettingSection title="Data">
           <SettingRow
-            label="Export your data"
+            label={isExporting ? "Preparing export..." : "Export your data"}
             onPress={handleExportData}
+            disabled={isExporting}
             rightElement={
               <ThemedText type="caption" style={{ color: theme.accent }}>
-                Export
+                {isExporting ? "..." : "Export"}
               </ThemedText>
             }
           />
@@ -633,59 +577,6 @@ export default function SettingsScreen() {
                 })
               )}
             </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
-
-      <Modal
-        visible={showExportModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowExportModal(false)}
-      >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => setShowExportModal(false)}
-        >
-          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-            <ThemedText type="h4" style={[styles.modalTitle, { color: theme.text }]}>
-              Export your data
-            </ThemedText>
-            <ThemedText type="body" style={[styles.modalSubtitle, { color: theme.textSecondary }]}>
-              Choose an export format
-            </ThemedText>
-            <Pressable
-              style={[styles.modalButton, { backgroundColor: theme.accent }]}
-              onPress={async () => {
-                setShowExportModal(false);
-                await new Promise(resolve => setTimeout(resolve, 300));
-                exportAsJSON();
-              }}
-            >
-              <ThemedText type="body" style={{ color: "#FFFFFF" }}>
-                Export as JSON
-              </ThemedText>
-            </Pressable>
-            <Pressable
-              style={[styles.modalButton, { backgroundColor: theme.accent }]}
-              onPress={async () => {
-                setShowExportModal(false);
-                await new Promise(resolve => setTimeout(resolve, 300));
-                exportAsPDF();
-              }}
-            >
-              <ThemedText type="body" style={{ color: "#FFFFFF" }}>
-                Export as PDF
-              </ThemedText>
-            </Pressable>
-            <Pressable
-              style={[styles.modalButtonCancel, { borderColor: theme.divider }]}
-              onPress={() => setShowExportModal(false)}
-            >
-              <ThemedText type="body" style={{ color: theme.text }}>
-                Cancel
-              </ThemedText>
-            </Pressable>
           </View>
         </Pressable>
       </Modal>

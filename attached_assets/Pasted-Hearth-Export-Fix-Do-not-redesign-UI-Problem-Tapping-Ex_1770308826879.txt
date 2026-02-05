@@ -1,0 +1,64 @@
+Hearth Export Fix (Do not redesign UI)
+
+Problem:
+Tapping “Export your data” currently does nothing. Fix it so export works reliably.
+
+Change scope:
+Only touch export. Remove PDF export option completely. Keep everything else unchanged.
+
+Export format (v1):
+Export a single JSON file only.
+
+Requirements:
+1) When user taps “Export your data”, it must:
+   a) Load ALL entries from the app’s persistent storage (same source used by the app day-to-day, not temporary UI state).
+   b) Generate a JSON object with this structure:
+      {
+        "app": "Hearth",
+        "exportVersion": 1,
+        "createdAt": "<ISO timestamp>",
+        "entryCount": <number>,
+        "entries": [
+          {
+            "id": "<string>",
+            "date": "<YYYY-MM-DD>",
+            "headline": "<string>",
+            "notes": "<string>",
+            "photos": ["<uri1>", "<uri2>", ...],
+            "createdAt": "<ISO timestamp>",
+            "updatedAt": "<ISO timestamp>"
+          }
+        ]
+      }
+
+2) Save the file to the device documents directory with filename:
+   Hearth_Export_YYYY-MM-DD.json
+
+3) Immediately open the native share sheet for that file so the user can:
+   - Save to Files
+   - Email to themselves
+   - AirDrop
+   - Any share destination supported by iOS
+
+4) UI feedback:
+   - While exporting: show a small loading state (“Preparing export…”)
+   - On success: show toast/alert “Export ready”
+   - On failure: show alert “Export failed” and include the error message details.
+
+5) Debug requirement:
+Add console logs so we can verify it runs:
+- “EXPORT: pressed”
+- “EXPORT: loaded X entries”
+- “EXPORT: wrote file to <path>”
+- “EXPORT: opening share sheet”
+- “EXPORT: success” or “EXPORT: error <message>”
+
+6) Do not depend on CloudKit.
+7) Do not implement PDF.
+8) Do not add new screens or change navigation.
+
+Implement using Expo-friendly libraries:
+- expo-file-system to write the JSON file
+- expo-sharing OR Share API to present the share sheet (ensure it works on iOS devices)
+
+After implementing, confirm that tapping Export triggers logs and opens the share sheet.
