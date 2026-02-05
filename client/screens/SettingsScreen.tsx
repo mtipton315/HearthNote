@@ -166,6 +166,12 @@ export default function SettingsScreen() {
         return;
       }
 
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (!isAvailable) {
+        Alert.alert("Not Available", "Sharing is not available on this device. Please run the app on a physical device.");
+        return;
+      }
+
       const exportData = {
         exportDate: new Date().toISOString(),
         appVersion: APP_VERSION,
@@ -186,6 +192,7 @@ export default function SettingsScreen() {
       await Sharing.shareAsync(filePath, {
         UTI: "public.json",
         mimeType: "application/json",
+        dialogTitle: "Save or Share Your Journal Export",
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {
@@ -243,14 +250,27 @@ export default function SettingsScreen() {
         return;
       }
 
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (!isAvailable) {
+        Alert.alert("Not Available", "Sharing is not available on this device. Please run the app on a physical device.");
+        return;
+      }
+
       const sortedEntries = [...entries].sort(
         (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
       );
 
       const htmlContent = generatePDFContent(sortedEntries);
 
-      await Print.printAsync({
+      const { uri } = await Print.printToFileAsync({
         html: htmlContent,
+        base64: false,
+      });
+
+      await Sharing.shareAsync(uri, {
+        UTI: "com.adobe.pdf",
+        mimeType: "application/pdf",
+        dialogTitle: "Save or Share Your Journal PDF",
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {
