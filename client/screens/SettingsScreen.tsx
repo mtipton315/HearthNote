@@ -14,9 +14,9 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import * as Haptics from "expo-haptics";
-import { documentDirectory, writeAsStringAsync, moveAsync, EncodingType } from "expo-file-system/legacy";
-import { isAvailableAsync, shareAsync } from "expo-sharing";
-import { printToFileAsync } from "expo-print";
+import { cacheDirectory, writeAsStringAsync, EncodingType } from "expo-file-system/legacy";
+import * as Sharing from "expo-sharing";
+import * as Print from "expo-print";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
@@ -177,24 +177,20 @@ export default function SettingsScreen() {
 
       const jsonContent = JSON.stringify(exportData, null, 2);
       const fileName = `hearth-export-${new Date().toISOString().split("T")[0]}.json`;
-      const filePath = `${documentDirectory}${fileName}`;
+      const filePath = `${cacheDirectory}${fileName}`;
 
       await writeAsStringAsync(filePath, jsonContent, {
         encoding: EncodingType.UTF8,
       });
 
-      if (await isAvailableAsync()) {
-        await shareAsync(filePath, {
-          mimeType: "application/json",
-          dialogTitle: "Export Hearth Data",
-        });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      } else {
-        Alert.alert("Export Complete", `Data saved to ${fileName}`);
-      }
+      await Sharing.shareAsync(filePath, {
+        UTI: "public.json",
+        mimeType: "application/json",
+      });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {
       console.error("Export error:", error);
-      Alert.alert("Export Failed", "There was an error exporting your data.");
+      Alert.alert("Export Failed", "There was an error exporting your data. Please try again.");
     }
   };
 
@@ -253,27 +249,13 @@ export default function SettingsScreen() {
 
       const htmlContent = generatePDFContent(sortedEntries);
 
-      const { uri } = await printToFileAsync({
+      await Print.printAsync({
         html: htmlContent,
-        base64: false,
       });
-
-      if (await isAvailableAsync()) {
-        const fileName = `hearth-journal-${new Date().toISOString().split("T")[0]}.pdf`;
-        const newPath = `${documentDirectory}${fileName}`;
-        await moveAsync({ from: uri, to: newPath });
-        
-        await shareAsync(newPath, {
-          mimeType: "application/pdf",
-          dialogTitle: "Share Hearth Journal",
-        });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      } else {
-        Alert.alert("Export Complete", "PDF created successfully.");
-      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {
       console.error("PDF export error:", error);
-      Alert.alert("Export Failed", "There was an error creating the PDF.");
+      Alert.alert("Export Failed", "There was an error creating the PDF. Please try again.");
     }
   };
 
