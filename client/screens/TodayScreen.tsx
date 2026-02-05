@@ -5,11 +5,9 @@ import {
   Pressable,
   TextInput,
   Alert,
-  ScrollView,
   Dimensions,
   Modal,
-  KeyboardAvoidingView,
-  Platform,
+  ScrollView,
   FlatList,
   NativeSyntheticEvent,
   NativeScrollEvent,
@@ -24,6 +22,7 @@ import { Image } from "expo-image";
 
 import { ThemedText } from "@/components/ThemedText";
 import { CalendarModal } from "@/components/CalendarModal";
+import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { useTheme } from "@/hooks/useTheme";
 import { useEntries } from "@/context/EntriesContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -226,11 +225,6 @@ export default function TodayScreen() {
     handleSelectDate(newDate);
   };
 
-  const handleMicPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert("Voice Input", "Talk-to-text feature coming soon.");
-  };
-
   const handleDeletePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setShowDeleteModal(true);
@@ -296,20 +290,16 @@ export default function TodayScreen() {
       </View>
 
       {/* Scrollable Content */}
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={insets.top + HEADER_HEIGHT + DATE_ROW_HEIGHT + 12}
+      <KeyboardAwareScrollViewCompat
+        style={styles.scrollView}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: tabBarHeight + 140 },
+        ]}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="interactive"
+        bottomOffset={tabBarHeight + 80}
       >
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: tabBarHeight + 140 },
-          ]}
-          showsVerticalScrollIndicator={false}
-          keyboardDismissMode="interactive"
-        >
           {/* Today Card */}
           <View
             style={[
@@ -535,21 +525,10 @@ export default function TodayScreen() {
                     {content || "Talk it out or type it out"}
                   </ThemedText>
                 )}
-
-                {/* Microphone Button */}
-                {(isEditing || !existingEntry) ? (
-                  <Pressable
-                    style={[styles.micButton, { backgroundColor: theme.photoPlaceholder }]}
-                    onPress={handleMicPress}
-                  >
-                    <Feather name="mic" size={18} color={theme.textSecondary} />
-                  </Pressable>
-                ) : null}
               </View>
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollViewCompat>
 
       {/* Fixed Primary Action Button */}
       <View
@@ -573,7 +552,7 @@ export default function TodayScreen() {
             type="body"
             style={[styles.buttonText, { color: "#FFFFFF" }]}
           >
-            {isEditing ? "Save changes" : "Keep this day"}
+            {isEditing ? "Save changes" : (hasContent && !existingEntry ? "Save" : "Keep this day")}
           </ThemedText>
         </Pressable>
       </View>
