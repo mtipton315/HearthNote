@@ -22,6 +22,7 @@ interface CalendarModalProps {
   onSelectDate: (date: string) => void;
   datesWithEntries: string[];
   selectedDate: string;
+  showDots?: boolean;
 }
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -51,6 +52,7 @@ export function CalendarModal({
   onSelectDate,
   datesWithEntries,
   selectedDate,
+  showDots = true,
 }: CalendarModalProps) {
   const { theme, isDark } = useTheme();
   const today = new Date();
@@ -134,7 +136,7 @@ export function CalendarModal({
           >
             {day}
           </ThemedText>
-          {hasEntry ? (
+          {hasEntry && showDots ? (
             <View
               style={[
                 styles.dot,

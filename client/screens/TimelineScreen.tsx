@@ -11,6 +11,7 @@ import { TimelineCard } from "@/components/TimelineCard";
 import { CalendarModal } from "@/components/CalendarModal";
 import { ExpandedDayModal } from "@/components/ExpandedDayModal";
 import { useEntries, Entry } from "@/context/EntriesContext";
+import { useSettings } from "@/context/SettingsContext";
 import { Fonts } from "@/constants/theme";
 
 const COLORS = {
@@ -27,6 +28,7 @@ export default function TimelineScreen() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
   const { entries, isLoading, refreshEntries, getDatesWithEntries, getEntryById } = useEntries();
+  const { settings } = useSettings();
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const flatListRef = useRef<FlatList>(null);
@@ -143,6 +145,7 @@ export default function TimelineScreen() {
         onSelectDate={handleSelectDate}
         datesWithEntries={datesWithEntries}
         selectedDate=""
+        showDots={settings.showCalendarDots}
       />
 
       {/* Expanded Day Modal */}

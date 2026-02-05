@@ -26,6 +26,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { CalendarModal } from "@/components/CalendarModal";
 import { useTheme } from "@/hooks/useTheme";
 import { useEntries } from "@/context/EntriesContext";
+import { useSettings } from "@/context/SettingsContext";
 import { Spacing, BorderRadius, Fonts, Shadows } from "@/constants/theme";
 
 const HEADER_HEIGHT = 56;
@@ -60,6 +61,7 @@ export default function TodayScreen() {
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
   const { getEntryByDate, addEntry, updateEntry, deleteEntry, getDatesWithEntries } = useEntries();
+  const { settings } = useSettings();
 
   const [selectedDate, setSelectedDate] = useState(getTodayDateString());
   const [isEditing, setIsEditing] = useState(false);
@@ -657,6 +659,7 @@ export default function TodayScreen() {
         onSelectDate={handleSelectDate}
         datesWithEntries={datesWithEntries}
         selectedDate={selectedDate}
+        showDots={settings.showCalendarDots}
       />
     </View>
   );

@@ -8,6 +8,7 @@ import TodayScreen from "@/screens/TodayScreen";
 import TimelineScreen from "@/screens/TimelineScreen";
 import SettingsScreen from "@/screens/SettingsScreen";
 import { useTheme } from "@/hooks/useTheme";
+import { useSettings } from "@/context/SettingsContext";
 import { Fonts } from "@/constants/theme";
 
 export type MainTabParamList = {
@@ -20,10 +21,13 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export default function MainTabNavigator() {
   const { theme, isDark } = useTheme();
+  const { settings } = useSettings();
+
+  const initialRoute = settings.startScreen === "timeline" ? "Timeline" : "Day";
 
   return (
     <Tab.Navigator
-      initialRouteName="Day"
+      initialRouteName={initialRoute}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.tabIconSelected,
