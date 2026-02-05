@@ -292,11 +292,11 @@ export default function SettingsScreen() {
   }, [clearAllEntries]);
 
   const handleContactSupport = useCallback(() => {
-    Linking.openURL("mailto:support@hearth.app?subject=Hearth%20Support%20Request");
+    Linking.openURL("mailto:morganapps.co@gmail.com?subject=Hearth%20Support%20Request");
   }, []);
 
   const handlePrivacyPolicy = useCallback(() => {
-    Linking.openURL("https://hearth.app/privacy");
+    Linking.openURL("https://sites.google.com/view/hearth-privacy-policy/home");
   }, []);
 
   const formatTime = (timeStr: string) => {
