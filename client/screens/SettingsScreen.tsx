@@ -172,11 +172,8 @@ export default function SettingsScreen() {
     setShowExportModal(true);
   };
 
-  const handleExportJSON = async () => {
-    setShowExportModal(false);
-    if (isExporting) return;
+  const runExportJSON = async () => {
     setIsExporting(true);
-
     try {
       const exportData = {
         app: "Hearth",
@@ -197,7 +194,6 @@ export default function SettingsScreen() {
       const jsonContent = JSON.stringify(exportData, null, 2);
       const timestamp = new Date().toISOString().split("T")[0];
       const fileName = `Hearth_Export_${timestamp}.json`;
-
       const exportFile = new File(Paths.cache, fileName);
       await exportFile.write(jsonContent);
 
@@ -208,13 +204,21 @@ export default function SettingsScreen() {
           UTI: "public.json",
         });
       }
-
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
       Alert.alert("Export Failed", `Error: ${error?.message || String(error)}`);
     } finally {
       setIsExporting(false);
     }
+  };
+
+  const escapeHtml = (text: string): string => {
+    return text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
   };
 
   const buildPdfHtml = (entriesToExport: Entry[]): string => {
@@ -230,108 +234,164 @@ export default function SettingsScreen() {
     const entryBlocks = sorted
       .map((entry) => {
         const dateObj = new Date(entry.date + "T00:00:00");
-        const dayName = dateObj.toLocaleDateString("en-US", { weekday: "long" });
         const dateFormatted = dateObj.toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "long",
+          weekday: "short",
+          month: "short",
           day: "numeric",
         });
-        const headline = entry.headline
-          ? `<h2 style="margin:0 0 6px 0;font-size:17px;color:#2C2A27;font-weight:600;">${escapeHtml(entry.headline)}</h2>`
+        const headline = entry.headline?.trim()
+          ? `<div class="headline">${escapeHtml(entry.headline)}</div>`
           : "";
-        const notes = entry.content
-          ? `<p style="margin:0;font-size:14px;line-height:1.6;color:#4A4743;white-space:pre-wrap;">${escapeHtml(entry.content)}</p>`
-          : `<p style="margin:0;font-size:14px;color:#8E8A83;font-style:italic;">No notes for this day.</p>`;
-        const photoCount =
+        const notes = entry.content?.trim()
+          ? `<div class="body-text">${escapeHtml(entry.content)}</div>`
+          : "";
+        const photoLabel =
           entry.photos.length > 0
-            ? `<span style="display:inline-block;margin-top:10px;font-size:12px;color:#8E8A83;">${entry.photos.length} photo${entry.photos.length !== 1 ? "s" : ""} attached</span>`
+            ? `<div class="photo-badge">${entry.photos.length} photo${entry.photos.length !== 1 ? "s" : ""}</div>`
             : "";
+        const photoPlaceholder = `<div class="photo-area">${photoLabel}</div>`;
 
         return `
-          <div style="background:#EEEAE3;border-radius:14px;padding:20px 22px;margin-bottom:16px;page-break-inside:avoid;">
-            <div style="margin-bottom:10px;">
-              <span style="font-size:13px;color:#8E8A83;letter-spacing:0.5px;">${dayName.toUpperCase()}</span>
-              <div style="font-size:20px;color:#2C2A27;font-weight:600;margin-top:2px;">${dateFormatted}</div>
+          <div class="card">
+            <div class="card-left">
+              ${photoPlaceholder}
             </div>
-            ${headline}
-            ${notes}
-            ${photoCount}
+            <div class="card-right">
+              <div class="date-text">${dateFormatted}</div>
+              ${headline}
+              ${notes}
+            </div>
           </div>
         `;
       })
       .join("");
 
-    return `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <style>
-          @page { margin: 40px 32px; }
-          body {
-            font-family: -apple-system, 'Helvetica Neue', sans-serif;
-            background: #F6F4EF;
-            color: #2C2A27;
-            margin: 0;
-            padding: 0;
-          }
-        </style>
-      </head>
-      <body>
-        <div style="text-align:center;margin-bottom:32px;padding-top:8px;">
-          <div style="font-size:32px;font-weight:700;color:#2C2A27;letter-spacing:1px;">Hearth</div>
-          <div style="font-size:13px;color:#8E8A83;margin-top:6px;">Your journal &middot; ${exportDate}</div>
-          <div style="font-size:12px;color:#AEBDAF;margin-top:4px;">${sorted.length} ${sorted.length === 1 ? "entry" : "entries"}</div>
-        </div>
-        ${entryBlocks}
-        <div style="text-align:center;margin-top:24px;padding-bottom:16px;">
-          <span style="font-size:11px;color:#8E8A83;">Exported from Hearth</span>
-        </div>
-      </body>
-      </html>
-    `;
+    return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @page { margin: 36px 28px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, 'Helvetica Neue', sans-serif;
+    background: #F6F4EF;
+    color: #2C2A27;
+  }
+  .header {
+    text-align: center;
+    padding: 12px 0 28px 0;
+  }
+  .header-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #2C2A27;
+    letter-spacing: 0.5px;
+  }
+  .header-sub {
+    font-size: 12px;
+    color: #8E8A83;
+    margin-top: 5px;
+  }
+  .card {
+    background: #EEEAE3;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: row;
+    page-break-inside: avoid;
+  }
+  .card-left {
+    width: 38%;
+    flex-shrink: 0;
+  }
+  .photo-area {
+    background: #F6F4EF;
+    border-radius: 12px;
+    width: 100%;
+    aspect-ratio: 4/3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .photo-badge {
+    font-size: 11px;
+    color: #8E8A83;
+  }
+  .card-right {
+    flex: 1;
+    padding-left: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .date-text {
+    font-size: 13px;
+    color: #6B6B6B;
+    margin-bottom: 6px;
+  }
+  .headline {
+    font-size: 17px;
+    font-weight: 500;
+    color: #2F2F2F;
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .body-text {
+    font-size: 14px;
+    color: #6B6B6B;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  .footer {
+    text-align: center;
+    padding: 20px 0;
+    font-size: 11px;
+    color: #8E8A83;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-title">Hearth</div>
+    <div class="header-sub">${exportDate} &middot; ${sorted.length} ${sorted.length === 1 ? "entry" : "entries"}</div>
+  </div>
+  ${entryBlocks}
+  <div class="footer">Exported from Hearth</div>
+</body>
+</html>`;
   };
 
-  const escapeHtml = (text: string): string => {
-    return text
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  };
-
-  const handleExportPDF = async () => {
-    setShowExportModal(false);
+  const runExportPDF = async () => {
     setIsExporting(true);
-
     try {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      console.log("PDF EXPORT: building HTML");
       const html = buildPdfHtml(entries);
-      console.log("PDF EXPORT: calling printToFileAsync");
-      const result = await Print.printToFileAsync({ html });
-      console.log("PDF EXPORT: got uri", result.uri);
+      const { uri } = await Print.printToFileAsync({ html });
 
-      const canShare = await isAvailableAsync();
-      console.log("PDF EXPORT: sharing available:", canShare);
-      if (canShare) {
-        await shareAsync(result.uri, {
+      if (await isAvailableAsync()) {
+        await shareAsync(uri, {
           mimeType: "application/pdf",
           dialogTitle: "Export your journal",
           UTI: "com.adobe.pdf",
         });
       }
-
-      console.log("PDF EXPORT: success");
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
-      console.log("PDF EXPORT: error", error?.message || String(error));
       Alert.alert("Export Failed", `Error: ${error?.message || String(error)}`);
     } finally {
       setIsExporting(false);
     }
+  };
+
+  const handleExportJSON = () => {
+    setShowExportModal(false);
+    setTimeout(() => runExportJSON(), 500);
+  };
+
+  const handleExportPDF = () => {
+    setShowExportModal(false);
+    setTimeout(() => runExportPDF(), 500);
   };
 
   const handleDeleteAllData = useCallback(() => {
