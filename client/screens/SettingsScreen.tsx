@@ -304,23 +304,30 @@ export default function SettingsScreen() {
 
   const handleExportPDF = async () => {
     setShowExportModal(false);
-    if (isExporting) return;
     setIsExporting(true);
 
     try {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      console.log("PDF EXPORT: building HTML");
       const html = buildPdfHtml(entries);
-      const { uri } = await Print.printToFileAsync({ html });
+      console.log("PDF EXPORT: calling printToFileAsync");
+      const result = await Print.printToFileAsync({ html });
+      console.log("PDF EXPORT: got uri", result.uri);
 
-      if (await isAvailableAsync()) {
-        await shareAsync(uri, {
+      const canShare = await isAvailableAsync();
+      console.log("PDF EXPORT: sharing available:", canShare);
+      if (canShare) {
+        await shareAsync(result.uri, {
           mimeType: "application/pdf",
           dialogTitle: "Export your journal",
           UTI: "com.adobe.pdf",
         });
       }
 
+      console.log("PDF EXPORT: success");
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
+      console.log("PDF EXPORT: error", error?.message || String(error));
       Alert.alert("Export Failed", `Error: ${error?.message || String(error)}`);
     } finally {
       setIsExporting(false);
