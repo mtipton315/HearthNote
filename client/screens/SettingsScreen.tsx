@@ -125,6 +125,10 @@ export default function SettingsScreen() {
   const [showExportModal, setShowExportModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
+  const [pickerHour, setPickerHour] = useState("");
+  const [pickerMinute, setPickerMinute] = useState("");
+  const [pickerPeriod, setPickerPeriod] = useState<"AM" | "PM">("AM");
+
   const handleToggle = useCallback(
     (key: keyof typeof settings, value: boolean) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -140,15 +144,27 @@ export default function SettingsScreen() {
     [updateSettings]
   );
 
-  const handleSelectTime = useCallback(
-    (hours: number, minutes: number) => {
-      updateSettings({
-        reminderTime: `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`,
-      });
-      setShowTimePicker(false);
-    },
-    [updateSettings]
-  );
+  const openTimePicker = useCallback(() => {
+    const [h, m] = settings.reminderTime.split(":").map(Number);
+    const hour12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+    setPickerHour(hour12.toString());
+    setPickerMinute(m.toString().padStart(2, "0"));
+    setPickerPeriod(h >= 12 ? "PM" : "AM");
+    setShowTimePicker(true);
+  }, [settings.reminderTime]);
+
+  const handleSaveTime = useCallback(() => {
+    let h = parseInt(pickerHour, 10);
+    const m = parseInt(pickerMinute, 10);
+    if (isNaN(h) || isNaN(m) || h < 1 || h > 12 || m < 0 || m > 59) return;
+    if (pickerPeriod === "AM" && h === 12) h = 0;
+    else if (pickerPeriod === "PM" && h !== 12) h += 12;
+    updateSettings({
+      reminderTime: `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`,
+    });
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowTimePicker(false);
+  }, [pickerHour, pickerMinute, pickerPeriod, updateSettings]);
 
   const formatDateForDisplay = (dateStr: string): string => {
     const date = new Date(dateStr + "T00:00:00");
@@ -598,7 +614,7 @@ export default function SettingsScreen() {
             <SettingRow
               label="Reminder time"
               showDivider={false}
-              onPress={() => setShowTimePicker(true)}
+              onPress={openTimePicker}
               rightElement={
                 <ThemedText type="body" style={{ color: theme.accent }}>
                   {formatTime(settings.reminderTime)}
@@ -758,55 +774,127 @@ export default function SettingsScreen() {
       <Modal
         visible={showTimePicker}
         transparent
-        animationType="slide"
+        animationType="fade"
         onRequestClose={() => setShowTimePicker(false)}
       >
         <Pressable
-          style={styles.timePickerOverlay}
+          style={styles.modalOverlay}
           onPress={() => setShowTimePicker(false)}
         >
-          <View
-            style={[styles.timePickerContainer, { backgroundColor: theme.card }]}
+          <Pressable
+            style={[styles.modalContent, { backgroundColor: theme.card }]}
+            onPress={() => {}}
           >
-            <View style={styles.timePickerHeader}>
-              <ThemedText type="body" style={{ color: theme.text }}>
-                Select Time
-              </ThemedText>
-              <Pressable onPress={() => setShowTimePicker(false)}>
-                <ThemedText type="body" style={{ color: theme.accent }}>
-                  Done
+            <ThemedText type="h4" style={[styles.modalTitle, { color: theme.text }]}>
+              Set reminder time
+            </ThemedText>
+
+            <View style={styles.timeInputRow}>
+              <View style={styles.timeFieldGroup}>
+                <ThemedText type="caption" style={[styles.timeFieldLabel, { color: theme.textSecondary }]}>
+                  Hour
                 </ThemedText>
-              </Pressable>
+                <TextInput
+                  style={[styles.timeInput, { color: theme.text, backgroundColor: theme.backgroundRoot, borderColor: theme.cardBorder }]}
+                  value={pickerHour}
+                  onChangeText={(t) => {
+                    const cleaned = t.replace(/[^0-9]/g, "").substring(0, 2);
+                    setPickerHour(cleaned);
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  placeholder="12"
+                  placeholderTextColor={theme.textSecondary}
+                  testID="input-reminder-hour"
+                />
+              </View>
+
+              <ThemedText type="h3" style={[styles.timeColon, { color: theme.text }]}>
+                :
+              </ThemedText>
+
+              <View style={styles.timeFieldGroup}>
+                <ThemedText type="caption" style={[styles.timeFieldLabel, { color: theme.textSecondary }]}>
+                  Min
+                </ThemedText>
+                <TextInput
+                  style={[styles.timeInput, { color: theme.text, backgroundColor: theme.backgroundRoot, borderColor: theme.cardBorder }]}
+                  value={pickerMinute}
+                  onChangeText={(t) => {
+                    const cleaned = t.replace(/[^0-9]/g, "").substring(0, 2);
+                    setPickerMinute(cleaned);
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  placeholder="00"
+                  placeholderTextColor={theme.textSecondary}
+                  testID="input-reminder-minute"
+                />
+              </View>
+
+              <View style={styles.periodToggle}>
+                <Pressable
+                  style={[
+                    styles.periodButton,
+                    styles.periodButtonTop,
+                    { borderColor: theme.accent },
+                    pickerPeriod === "AM" && { backgroundColor: theme.accent },
+                  ]}
+                  onPress={() => setPickerPeriod("AM")}
+                  testID="button-period-am"
+                >
+                  <ThemedText
+                    type="caption"
+                    style={{
+                      color: pickerPeriod === "AM" ? "#FFFFFF" : theme.accent,
+                      fontFamily: Fonts.sans.medium,
+                    }}
+                  >
+                    AM
+                  </ThemedText>
+                </Pressable>
+                <Pressable
+                  style={[
+                    styles.periodButton,
+                    styles.periodButtonBottom,
+                    { borderColor: theme.accent },
+                    pickerPeriod === "PM" && { backgroundColor: theme.accent },
+                  ]}
+                  onPress={() => setPickerPeriod("PM")}
+                  testID="button-period-pm"
+                >
+                  <ThemedText
+                    type="caption"
+                    style={{
+                      color: pickerPeriod === "PM" ? "#FFFFFF" : theme.accent,
+                      fontFamily: Fonts.sans.medium,
+                    }}
+                  >
+                    PM
+                  </ThemedText>
+                </Pressable>
+              </View>
             </View>
-            <ScrollView style={styles.timePickerScrollView}>
-              {[...Array(24)].map((_, hour) =>
-                [0, 30].map((minute) => {
-                  const timeStr = `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
-                  const isSelected = settings.reminderTime === timeStr;
-                  return (
-                    <Pressable
-                      key={timeStr}
-                      style={[
-                        styles.timeOption,
-                        isSelected && { backgroundColor: theme.accent + "20" },
-                      ]}
-                      onPress={() => handleSelectTime(hour, minute)}
-                    >
-                      <ThemedText
-                        type="body"
-                        style={[
-                          styles.timeOptionText,
-                          { color: isSelected ? theme.accent : theme.text },
-                        ]}
-                      >
-                        {formatTime(timeStr)}
-                      </ThemedText>
-                    </Pressable>
-                  );
-                })
-              )}
-            </ScrollView>
-          </View>
+
+            <Pressable
+              style={[styles.modalButton, { backgroundColor: theme.accent }]}
+              onPress={handleSaveTime}
+              testID="button-save-time"
+            >
+              <ThemedText type="body" style={{ color: "#FFFFFF" }}>
+                Save
+              </ThemedText>
+            </Pressable>
+            <Pressable
+              style={[styles.modalButtonCancel, { borderColor: theme.divider }]}
+              onPress={() => setShowTimePicker(false)}
+              testID="button-cancel-time"
+            >
+              <ThemedText type="body" style={{ color: theme.text }}>
+                Cancel
+              </ThemedText>
+            </Pressable>
+          </Pressable>
         </Pressable>
       </Modal>
 
@@ -980,35 +1068,56 @@ const styles = StyleSheet.create({
   footerText: {
     fontSize: 14,
   },
-  timePickerOverlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(0,0,0,0.4)",
-  },
-  timePickerContainer: {
-    borderTopLeftRadius: BorderRadius.lg,
-    borderTopRightRadius: BorderRadius.lg,
-    maxHeight: "50%",
-  },
-  timePickerHeader: {
+  timeInputRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    alignItems: "flex-end",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    marginBottom: Spacing.xl,
+    marginTop: Spacing.md,
+  },
+  timeFieldGroup: {
     alignItems: "center",
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.1)",
   },
-  timePickerScrollView: {
-    maxHeight: 300,
+  timeFieldLabel: {
+    fontSize: 11,
+    marginBottom: Spacing.xs,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
-  timeOption: {
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-  },
-  timeOptionText: {
-    fontSize: 16,
+  timeInput: {
+    width: 64,
+    height: 56,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    fontSize: 28,
+    fontFamily: Fonts.sans.medium,
     textAlign: "center",
+  },
+  timeColon: {
+    fontSize: 28,
+    marginBottom: 4,
+    marginHorizontal: 2,
+  },
+  periodToggle: {
+    marginLeft: Spacing.sm,
+    marginBottom: 0,
+  },
+  periodButton: {
+    width: 48,
+    height: 28,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+  },
+  periodButtonTop: {
+    borderTopLeftRadius: BorderRadius.sm,
+    borderTopRightRadius: BorderRadius.sm,
+    borderBottomWidth: 0,
+  },
+  periodButtonBottom: {
+    borderBottomLeftRadius: BorderRadius.sm,
+    borderBottomRightRadius: BorderRadius.sm,
   },
   modalOverlay: {
     flex: 1,
