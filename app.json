@@ -8,10 +8,17 @@
     "scheme": "hearth",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "platforms": ["ios"],
+    "platforms": ["ios", "android"],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.hearth.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F6F4EF",
+        "foregroundImage": "./assets/images/icon.png"
+      },
+      "package": "com.hearth.app"
     },
     "web": {
       "output": "single",
