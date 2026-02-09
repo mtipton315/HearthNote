@@ -1,9 +1,9 @@
 import React, { useMemo, useState, useRef, useEffect } from "react";
-import { StyleSheet, View, FlatList, RefreshControl, Pressable } from "react-native";
+import { StyleSheet, View, FlatList, RefreshControl, Pressable, SectionList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
-import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInUp, FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/ThemedText";
@@ -12,17 +12,29 @@ import { CalendarModal } from "@/components/CalendarModal";
 import { ExpandedDayModal } from "@/components/ExpandedDayModal";
 import { useEntries, Entry } from "@/context/EntriesContext";
 import { useSettings } from "@/context/SettingsContext";
-import { Fonts } from "@/constants/theme";
+import { Fonts, Shadows, Spacing } from "@/constants/theme";
 
 const COLORS = {
   background: "#F6F4EF",
+  cardBackground: "#EEEAE3",
   primaryText: "#2F2F2F",
-  secondaryText: "#6B6B6B",
+  secondaryText: "#8E8A83",
   icon: "#5F6B5B",
   accent: "#AEBDAF",
+  divider: "#E4DED7",
 };
 
 const HEADER_HEIGHT = 72;
+
+type Section = {
+  title: string;
+  data: Entry[];
+};
+
+function formatMonthYear(dateStr: string): string {
+  const date = new Date(dateStr + "T12:00:00");
+  return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+}
 
 export default function TimelineScreen() {
   const insets = useSafeAreaInsets();
@@ -31,21 +43,24 @@ export default function TimelineScreen() {
   const { settings } = useSettings();
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
-  const flatListRef = useRef<FlatList>(null);
+  const sectionListRef = useRef<SectionList<Entry, Section>>(null);
 
-  const sortedEntries = useMemo(() => {
-    return [...entries].sort((a, b) => 
-      new Date(a.date).getTime() - new Date(b.date).getTime()
+  const sections = useMemo(() => {
+    const sorted = [...entries].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
     );
+
+    const grouped: Record<string, Entry[]> = {};
+    sorted.forEach((entry) => {
+      const key = formatMonthYear(entry.date);
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(entry);
+    });
+
+    return Object.entries(grouped).map(([title, data]) => ({ title, data }));
   }, [entries]);
 
-  useEffect(() => {
-    if (sortedEntries.length > 0 && flatListRef.current) {
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: false });
-      }, 100);
-    }
-  }, []);
+  const entryCount = entries.length;
 
   const handleOpenEntry = (entryId: string) => {
     const entry = getEntryById(entryId);
@@ -56,7 +71,7 @@ export default function TimelineScreen() {
   };
 
   const handleSelectDate = (date: string) => {
-    const entry = entries.find(e => e.date === date);
+    const entry = entries.find((e) => e.date === date);
     if (entry) {
       setSelectedEntry(entry);
     }
@@ -70,32 +85,50 @@ export default function TimelineScreen() {
   const datesWithEntries = getDatesWithEntries();
 
   const renderItem = ({ item, index }: { item: Entry; index: number }) => (
-    <Animated.View entering={FadeInUp.delay(index * 30).duration(300)}>
-      <TimelineCard 
-        entry={item} 
-        onPress={() => handleOpenEntry(item.id)} 
-      />
+    <Animated.View entering={FadeInUp.delay(index * 40).duration(350)}>
+      <TimelineCard entry={item} onPress={() => handleOpenEntry(item.id)} />
+    </Animated.View>
+  );
+
+  const renderSectionHeader = ({ section }: any) => (
+    <Animated.View entering={FadeIn.duration(400)} style={styles.sectionHeaderContainer}>
+      <View style={styles.sectionHeaderLine} />
+      <ThemedText style={styles.sectionHeaderText}>{section.title}</ThemedText>
+      <View style={styles.sectionHeaderLine} />
     </Animated.View>
   );
 
   const renderEmptyComponent = () => (
-    <View style={styles.emptyContainer}>
-      <ThemedText style={styles.emptyText}>
-        Your timeline will grow as you keep days.
+    <Animated.View entering={FadeInDown.duration(500)} style={styles.emptyContainer}>
+      <View style={styles.emptyIconCircle}>
+        <Feather name="book-open" size={32} color={COLORS.accent} />
+      </View>
+      <ThemedText style={styles.emptyTitle}>
+        No memories yet
       </ThemedText>
-    </View>
+      <ThemedText style={styles.emptySubtitle}>
+        Days you remember will appear here,{"\n"}building your personal timeline
+      </ThemedText>
+    </Animated.View>
   );
 
   return (
     <View style={styles.container}>
-      {/* Static Header */}
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerContent}>
-          <View style={styles.headerSpacer} />
+          <View style={styles.headerLeft}>
+            {entryCount > 0 ? (
+              <Animated.View entering={FadeIn.duration(400)} style={styles.countPill}>
+                <ThemedText style={styles.countText}>
+                  {entryCount} {entryCount === 1 ? "memory" : "memories"}
+                </ThemedText>
+              </Animated.View>
+            ) : (
+              <View style={styles.headerSpacer} />
+            )}
+          </View>
           <Animated.View entering={FadeIn.duration(400)}>
-            <ThemedText style={styles.headerTitle}>
-              Timeline
-            </ThemedText>
+            <ThemedText style={styles.headerTitle}>Timeline</ThemedText>
           </Animated.View>
           <Pressable
             style={styles.calendarButton}
@@ -110,35 +143,44 @@ export default function TimelineScreen() {
         </View>
       </View>
 
-      {/* Timeline List */}
-      <FlatList
-        ref={flatListRef}
-        data={sortedEntries}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        ListEmptyComponent={renderEmptyComponent}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: tabBarHeight + 24 },
-          sortedEntries.length === 0 && styles.emptyContent,
-        ]}
-        scrollIndicatorInsets={{ bottom: insets.bottom }}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={isLoading}
-            onRefresh={refreshEntries}
-            tintColor={COLORS.secondaryText}
-          />
-        }
-        onContentSizeChange={() => {
-          if (sortedEntries.length > 0) {
-            flatListRef.current?.scrollToEnd({ animated: false });
+      {entries.length > 0 ? (
+        <SectionList
+          ref={sectionListRef}
+          sections={sections}
+          keyExtractor={(item) => item.id}
+          renderItem={renderItem}
+          renderSectionHeader={renderSectionHeader}
+          ListFooterComponent={
+            entryCount > 0 ? (
+              <Animated.View entering={FadeIn.delay(200).duration(400)} style={styles.footerContainer}>
+                <View style={styles.footerDot} />
+                <ThemedText style={styles.footerText}>
+                  You're here
+                </ThemedText>
+              </Animated.View>
+            ) : null
           }
-        }}
-      />
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: tabBarHeight + 24 },
+          ]}
+          scrollIndicatorInsets={{ bottom: insets.bottom }}
+          showsVerticalScrollIndicator={false}
+          stickySectionHeadersEnabled={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isLoading}
+              onRefresh={refreshEntries}
+              tintColor={COLORS.secondaryText}
+            />
+          }
+        />
+      ) : (
+        <View style={[styles.emptyWrapper, { paddingBottom: tabBarHeight }]}>
+          {renderEmptyComponent()}
+        </View>
+      )}
 
-      {/* Calendar Modal */}
       <CalendarModal
         visible={showCalendar}
         onClose={() => setShowCalendar(false)}
@@ -148,7 +190,6 @@ export default function TimelineScreen() {
         showDots={settings.showCalendarDots}
       />
 
-      {/* Expanded Day Modal */}
       <ExpandedDayModal
         visible={selectedEntry !== null}
         entry={selectedEntry}
@@ -174,14 +215,30 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
   },
+  headerLeft: {
+    width: 90,
+    alignItems: "flex-start",
+  },
   headerSpacer: {
-    width: 44,
+    width: 90,
   },
   headerTitle: {
     fontSize: 22,
     color: COLORS.primaryText,
     fontFamily: Fonts.serif.regular,
     textAlign: "center",
+  },
+  countPill: {
+    backgroundColor: COLORS.cardBackground,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  countText: {
+    fontSize: 12,
+    color: COLORS.secondaryText,
+    fontFamily: Fonts.sans.medium,
+    fontWeight: "500",
   },
   calendarButton: {
     width: 44,
@@ -190,24 +247,77 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   content: {
-    paddingHorizontal: 0,
-    paddingTop: 16,
+    paddingTop: 8,
   },
-  emptyContent: {
-    flexGrow: 1,
+  sectionHeaderContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 14,
+    gap: 12,
+  },
+  sectionHeaderLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: COLORS.divider,
+  },
+  sectionHeaderText: {
+    fontSize: 13,
+    color: COLORS.secondaryText,
+    fontFamily: Fonts.serif.regular,
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
+  emptyWrapper: {
+    flex: 1,
     justifyContent: "center",
+    alignItems: "center",
   },
   emptyContainer: {
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 48,
   },
-  emptyText: {
+  emptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: COLORS.cardBackground,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 20,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    color: COLORS.primaryText,
+    fontFamily: Fonts.serif.regular,
     textAlign: "center",
-    lineHeight: 24,
-    fontSize: 16,
+    marginBottom: 8,
+  },
+  emptySubtitle: {
+    textAlign: "center",
+    lineHeight: 22,
+    fontSize: 15,
     color: COLORS.secondaryText,
     fontFamily: Fonts.sans.regular,
+  },
+  footerContainer: {
+    alignItems: "center",
+    paddingTop: 16,
+    paddingBottom: 8,
+    gap: 8,
+  },
+  footerDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.accent,
+  },
+  footerText: {
+    fontSize: 13,
+    color: COLORS.secondaryText,
+    fontFamily: Fonts.sans.regular,
+    fontStyle: "italic",
   },
 });

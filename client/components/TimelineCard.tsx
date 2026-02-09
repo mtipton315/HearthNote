@@ -9,6 +9,7 @@ import {
   NativeScrollEvent,
 } from "react-native";
 import { Image } from "expo-image";
+import { Feather } from "@expo/vector-icons";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -18,7 +19,7 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/ThemedText";
-import { Fonts } from "@/constants/theme";
+import { Fonts, Shadows } from "@/constants/theme";
 import { Entry } from "@/context/EntriesContext";
 
 interface TimelineCardProps {
@@ -30,8 +31,10 @@ const COLORS = {
   cardBackground: "#EEEAE3",
   screenBackground: "#F6F4EF",
   primaryText: "#2F2F2F",
-  secondaryText: "#6B6B6B",
+  secondaryText: "#8E8A83",
   accent: "#AEBDAF",
+  photoPlaceholder: "#E5E2DC",
+  divider: "#DDD9D2",
 };
 
 const springConfig: WithSpringConfig = {
@@ -45,22 +48,47 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const CARD_MARGIN_HORIZONTAL = 16;
 const CARD_INNER_PADDING = 14;
-const CARD_BORDER_RADIUS = 16;
+const CARD_BORDER_RADIUS = 18;
 const PHOTO_BORDER_RADIUS = 12;
 const THUMBNAIL_SIZE = 28;
 const THUMBNAIL_RADIUS = 6;
 const THUMBNAIL_SPACING = 6;
 const MAX_THUMBNAILS = 4;
-const CARD_SPACING = 16;
+const CARD_SPACING = 14;
 
 function formatDisplayDate(dateStr: string): string {
   const date = new Date(dateStr + "T12:00:00");
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  const isToday = date.toDateString() === today.toDateString();
+  const isYesterday = date.toDateString() === yesterday.toDateString();
+
+  if (isToday) return "Today";
+  if (isYesterday) return "Yesterday";
+
   const options: Intl.DateTimeFormatOptions = {
     weekday: "short",
     month: "short",
     day: "numeric",
   };
   return date.toLocaleDateString("en-US", options);
+}
+
+function getRelativeDay(dateStr: string): string | null {
+  const date = new Date(dateStr + "T12:00:00");
+  const today = new Date();
+  const diffTime = today.getTime() - date.getTime();
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays <= 1) return null;
+  if (diffDays < 7) return `${diffDays} days ago`;
+  if (diffDays < 14) return "1 week ago";
+  if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+  if (diffDays < 60) return "1 month ago";
+  if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`;
+  return `${Math.floor(diffDays / 365)}y ago`;
 }
 
 export function TimelineCard({ entry, onPress }: TimelineCardProps) {
@@ -87,8 +115,8 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
   }));
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.98, springConfig);
-    opacity.value = withSpring(0.9, springConfig);
+    scale.value = withSpring(0.97, springConfig);
+    opacity.value = withSpring(0.92, springConfig);
   };
 
   const handlePressOut = () => {
@@ -118,6 +146,9 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
   const photoCount = entry.photos?.length || 0;
   const thumbnailsToShow = Math.min(photoCount, MAX_THUMBNAILS);
   const extraPhotos = photoCount - MAX_THUMBNAILS;
+  const hasHeadline = entry.headline?.trim();
+  const hasContent = entry.content?.trim();
+  const relativeDay = getRelativeDay(entry.date);
 
   const renderPhotoItem = ({ item }: { item: string }) => (
     <View style={[styles.photoSlide, { width: photoColumnWidth, height: mainPhotoHeight }]}>
@@ -141,14 +172,13 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
             width: cardWidth,
             height: cardHeight,
           },
+          Shadows.card,
           animatedStyle,
         ]}
         testID={`timeline-card-${entry.id}`}
       >
         <View style={styles.cardContent}>
-          {/* Left Column - Photos (40%) */}
           <View style={[styles.photoColumn, { width: photoColumnWidth }]}>
-            {/* Main Photo with swipe */}
             <View style={[styles.mainPhotoContainer, { height: mainPhotoHeight }]}>
               {hasPhotos ? (
                 <FlatList
@@ -168,11 +198,12 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
                   })}
                 />
               ) : (
-                <View style={styles.photoPlaceholder} />
+                <View style={styles.photoPlaceholder}>
+                  <Feather name="image" size={22} color={COLORS.secondaryText} style={{ opacity: 0.4 }} />
+                </View>
               )}
             </View>
 
-            {/* Thumbnail Row */}
             {hasPhotos && photoCount > 1 ? (
               <View style={[styles.thumbnailRow, { height: thumbnailRowHeight }]}>
                 {entry.photos.slice(0, thumbnailsToShow).map((uri, index) => (
@@ -202,31 +233,47 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
             ) : null}
           </View>
 
-          {/* Right Column - Text (60%) */}
           <View style={[styles.textColumn, { width: textColumnWidth }]}>
-            <ThemedText
-              style={styles.dateText}
-              numberOfLines={1}
-            >
-              {formatDisplayDate(entry.date)}
-            </ThemedText>
+            <View style={styles.dateRow}>
+              <ThemedText style={styles.dateText} numberOfLines={1}>
+                {formatDisplayDate(entry.date)}
+              </ThemedText>
+              {relativeDay ? (
+                <ThemedText style={styles.relativeText} numberOfLines={1}>
+                  {relativeDay}
+                </ThemedText>
+              ) : null}
+            </View>
 
-            {entry.headline?.trim() ? (
-              <ThemedText
-                style={styles.headlineText}
-                numberOfLines={1}
-              >
+            {hasHeadline ? (
+              <ThemedText style={styles.headlineText} numberOfLines={2}>
                 {entry.headline}
               </ThemedText>
             ) : null}
 
-            {entry.content?.trim() ? (
+            {hasContent ? (
               <ThemedText
-                style={styles.bodyText}
-                numberOfLines={3}
+                style={[
+                  styles.bodyText,
+                  !hasHeadline && styles.bodyTextNoHeadline,
+                ]}
+                numberOfLines={hasHeadline ? 2 : 3}
               >
                 {entry.content}
               </ThemedText>
+            ) : null}
+
+            {!hasHeadline && !hasContent ? (
+              <ThemedText style={styles.emptyEntryText}>
+                A day remembered
+              </ThemedText>
+            ) : null}
+
+            {hasPhotos && photoCount > 1 ? (
+              <View style={styles.photoCountBadge}>
+                <Feather name="image" size={11} color={COLORS.secondaryText} />
+                <ThemedText style={styles.photoCountText}>{photoCount}</ThemedText>
+              </View>
             ) : null}
           </View>
         </View>
@@ -256,7 +303,7 @@ const styles = StyleSheet.create({
     width: "100%",
     borderRadius: PHOTO_BORDER_RADIUS,
     overflow: "hidden",
-    backgroundColor: COLORS.screenBackground,
+    backgroundColor: COLORS.photoPlaceholder,
   },
   photoSlide: {
     justifyContent: "center",
@@ -269,7 +316,9 @@ const styles = StyleSheet.create({
   photoPlaceholder: {
     width: "100%",
     height: "100%",
-    backgroundColor: COLORS.screenBackground,
+    backgroundColor: COLORS.photoPlaceholder,
+    alignItems: "center",
+    justifyContent: "center",
   },
   thumbnailRow: {
     flexDirection: "row",
@@ -309,24 +358,58 @@ const styles = StyleSheet.create({
     paddingLeft: CARD_INNER_PADDING,
     justifyContent: "flex-start",
   },
+  dateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 6,
+  },
   dateText: {
+    fontSize: 13,
+    color: COLORS.accent,
+    fontFamily: Fonts.sans.medium,
+    fontWeight: "500",
+  },
+  relativeText: {
+    fontSize: 11,
+    color: COLORS.secondaryText,
+    fontFamily: Fonts.sans.regular,
+    opacity: 0.7,
+  },
+  headlineText: {
+    fontSize: 16,
+    color: COLORS.primaryText,
+    fontFamily: Fonts.serif.regular,
+    marginBottom: 5,
+    lineHeight: 21,
+  },
+  bodyText: {
     fontSize: 13,
     color: COLORS.secondaryText,
     fontFamily: Fonts.sans.regular,
-    marginBottom: 6,
+    lineHeight: 19,
   },
-  headlineText: {
-    fontSize: 17,
-    color: COLORS.primaryText,
-    fontFamily: Fonts.sans.medium,
-    fontWeight: "500",
-    marginBottom: 6,
-    lineHeight: 22,
+  bodyTextNoHeadline: {
+    fontSize: 14,
+    lineHeight: 20,
   },
-  bodyText: {
+  emptyEntryText: {
     fontSize: 14,
     color: COLORS.secondaryText,
     fontFamily: Fonts.sans.regular,
-    lineHeight: 20,
+    fontStyle: "italic",
+    opacity: 0.6,
+  },
+  photoCountBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: "auto",
+    paddingTop: 4,
+  },
+  photoCountText: {
+    fontSize: 11,
+    color: COLORS.secondaryText,
+    fontFamily: Fonts.sans.regular,
   },
 });
