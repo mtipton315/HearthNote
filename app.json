@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "platforms": ["ios"],
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
       "bundleIdentifier": "com.hearth.app"
     },
     "web": {
