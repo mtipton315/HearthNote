@@ -94,7 +94,6 @@ function getRelativeDay(dateStr: string): string | null {
 export function TimelineCard({ entry, onPress }: TimelineCardProps) {
   const { width: screenWidth } = useWindowDimensions();
   const scale = useSharedValue(1);
-  const opacity = useSharedValue(1);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const photoListRef = useRef<FlatList>(null);
 
@@ -111,17 +110,14 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
-    opacity: opacity.value,
   }));
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.97, springConfig);
-    opacity.value = withSpring(0.92, springConfig);
+    scale.value = withSpring(0.98, springConfig);
   };
 
   const handlePressOut = () => {
     scale.value = withSpring(1, springConfig);
-    opacity.value = withSpring(1, springConfig);
   };
 
   const handlePress = () => {
@@ -199,7 +195,7 @@ export function TimelineCard({ entry, onPress }: TimelineCardProps) {
                 />
               ) : (
                 <View style={styles.photoPlaceholder}>
-                  <Feather name="image" size={22} color={COLORS.secondaryText} style={{ opacity: 0.4 }} />
+                  <Feather name="image" size={22} color="#C8C4BE" />
                 </View>
               )}
             </View>
@@ -350,7 +346,7 @@ const styles = StyleSheet.create({
   },
   thumbnailOverlayText: {
     color: "#FFFFFF",
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: Fonts.sans.medium,
     fontWeight: "500",
   },
@@ -365,29 +361,28 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   dateText: {
-    fontSize: 13,
+    fontSize: 14,
     color: COLORS.accent,
     fontFamily: Fonts.sans.medium,
     fontWeight: "500",
   },
   relativeText: {
-    fontSize: 11,
-    color: COLORS.secondaryText,
+    fontSize: 12,
+    color: "#B0ACA6",
     fontFamily: Fonts.sans.regular,
-    opacity: 0.7,
   },
   headlineText: {
     fontSize: 16,
     color: COLORS.primaryText,
     fontFamily: Fonts.serif.regular,
-    marginBottom: 5,
-    lineHeight: 21,
+    marginBottom: 4,
+    lineHeight: 22,
   },
   bodyText: {
-    fontSize: 13,
+    fontSize: 14,
     color: COLORS.secondaryText,
     fontFamily: Fonts.sans.regular,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   bodyTextNoHeadline: {
     fontSize: 14,
@@ -395,10 +390,9 @@ const styles = StyleSheet.create({
   },
   emptyEntryText: {
     fontSize: 14,
-    color: COLORS.secondaryText,
+    color: "#BDB9B3",
     fontFamily: Fonts.sans.regular,
     fontStyle: "italic",
-    opacity: 0.6,
   },
   photoCountBadge: {
     flexDirection: "row",
@@ -408,7 +402,7 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   photoCountText: {
-    fontSize: 11,
+    fontSize: 12,
     color: COLORS.secondaryText,
     fontFamily: Fonts.sans.regular,
   },

@@ -263,10 +263,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.divider,
   },
   sectionHeaderText: {
-    fontSize: 13,
+    fontSize: 12,
     color: COLORS.secondaryText,
     fontFamily: Fonts.serif.regular,
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   emptyWrapper: {
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   emptySubtitle: {
     textAlign: "center",
     lineHeight: 22,
-    fontSize: 15,
+    fontSize: 14,
     color: COLORS.secondaryText,
     fontFamily: Fonts.sans.regular,
   },
@@ -315,8 +315,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.accent,
   },
   footerText: {
-    fontSize: 13,
-    color: COLORS.secondaryText,
+    fontSize: 14,
+    color: "#B0ACA6",
     fontFamily: Fonts.sans.regular,
     fontStyle: "italic",
   },
