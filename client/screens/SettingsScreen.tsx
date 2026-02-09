@@ -755,7 +755,7 @@ export default function SettingsScreen() {
             showDivider={false}
             rightElement={
               <ThemedText type="body" style={{ color: theme.textSecondary }}>
-                © Hearth
+                © 2025 Hearth
               </ThemedText>
             }
           />
