@@ -221,7 +221,7 @@ export default function SettingsScreen() {
       .replace(/'/g, "&#039;");
   };
 
-  const buildPdfHtml = (entriesToExport: Entry[]): string => {
+  const buildPdfHtml = (entriesToExport: Entry[], photoBase64Map: Record<string, string>): string => {
     const sorted = [...entriesToExport].sort(
       (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
     );
@@ -245,16 +245,25 @@ export default function SettingsScreen() {
         const notes = entry.content?.trim()
           ? `<div class="body-text">${escapeHtml(entry.content)}</div>`
           : "";
-        const photoLabel =
-          entry.photos.length > 0
-            ? `<div class="photo-badge">${entry.photos.length} photo${entry.photos.length !== 1 ? "s" : ""}</div>`
-            : "";
-        const photoPlaceholder = `<div class="photo-area">${photoLabel}</div>`;
+
+        const mainPhotoUri = entry.photos.length > 0 ? entry.photos[0] : null;
+        const mainPhotoBase64 = mainPhotoUri ? photoBase64Map[mainPhotoUri] : null;
+        const extraCount = entry.photos.length > 1 ? entry.photos.length - 1 : 0;
+
+        let photoContent: string;
+        if (mainPhotoBase64) {
+          photoContent = `<div class="photo-area">
+            <img src="data:image/jpeg;base64,${mainPhotoBase64}" class="photo-img" />
+            ${extraCount > 0 ? `<div class="photo-count">+${extraCount} more</div>` : ""}
+          </div>`;
+        } else {
+          photoContent = `<div class="photo-area"><div class="photo-empty"></div></div>`;
+        }
 
         return `
           <div class="card">
             <div class="card-left">
-              ${photoPlaceholder}
+              ${photoContent}
             </div>
             <div class="card-right">
               <div class="date-text">${dateFormatted}</div>
@@ -311,13 +320,31 @@ export default function SettingsScreen() {
     border-radius: 12px;
     width: 100%;
     aspect-ratio: 4/3;
+    overflow: hidden;
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
   }
-  .photo-badge {
-    font-size: 11px;
-    color: #8E8A83;
+  .photo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .photo-count {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    background: rgba(0,0,0,0.5);
+    color: #fff;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 8px;
+  }
+  .photo-empty {
+    width: 100%;
+    height: 100%;
   }
   .card-right {
     flex: 1;
@@ -363,10 +390,40 @@ export default function SettingsScreen() {
 </html>`;
   };
 
+  const readPhotoAsBase64 = async (uri: string): Promise<string | null> => {
+    try {
+      const file = new File(uri);
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    } catch {
+      return null;
+    }
+  };
+
   const runExportPDF = async () => {
     setIsExporting(true);
     try {
-      const html = buildPdfHtml(entries);
+      const photoBase64Map: Record<string, string> = {};
+      const photoUris = entries
+        .filter((e) => e.photos.length > 0)
+        .map((e) => e.photos[0]);
+      const uniqueUris = [...new Set(photoUris)];
+
+      await Promise.all(
+        uniqueUris.map(async (uri) => {
+          const b64 = await readPhotoAsBase64(uri);
+          if (b64) {
+            photoBase64Map[uri] = b64;
+          }
+        })
+      );
+
+      const html = buildPdfHtml(entries, photoBase64Map);
       const { uri } = await Print.printToFileAsync({ html });
 
       if (await isAvailableAsync()) {
