@@ -14,8 +14,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import * as Haptics from "expo-haptics";
-import { documentDirectory, writeAsStringAsync, EncodingType } from "expo-file-system/legacy";
-import * as Sharing from "expo-sharing";
+import { Paths, File } from "expo-file-system";
+import { isAvailableAsync, shareAsync } from "expo-sharing";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
@@ -160,8 +160,8 @@ export default function SettingsScreen() {
 
   const handleExportData = async () => {
     console.log("EXPORT: pressed");
-    
-    if (Platform.OS === "web") {
+
+    if (Platform.OS === ("web" as string)) {
       Alert.alert("Not Available", "Export is only available on iOS and Android devices via Expo Go.");
       return;
     }
@@ -171,14 +171,11 @@ export default function SettingsScreen() {
       return;
     }
 
+    if (isExporting) return;
     setIsExporting(true);
 
     try {
       console.log(`EXPORT: loaded ${entries.length} entries`);
-
-      const dateStr = new Date().toISOString().split("T")[0];
-      const fileName = `Hearth_Export_${dateStr}.json`;
-      const filePath = `${documentDirectory}${fileName}`;
 
       const exportData = {
         app: "Hearth",
@@ -197,22 +194,28 @@ export default function SettingsScreen() {
       };
 
       const jsonContent = JSON.stringify(exportData, null, 2);
+      const timestamp = new Date().toISOString().split("T")[0];
+      const fileName = `Hearth_Export_${timestamp}.json`;
 
-      await writeAsStringAsync(filePath, jsonContent, {
-        encoding: EncodingType.UTF8,
-      });
+      const exportFile = new File(Paths.cache, fileName);
+      await exportFile.write(jsonContent);
+      const filePath = exportFile.uri;
 
       console.log(`EXPORT: wrote file to ${filePath}`);
       console.log("EXPORT: opening share sheet");
 
-      await Sharing.shareAsync(filePath, {
-        mimeType: "application/json",
-        UTI: "public.json",
-      });
+      if (await isAvailableAsync()) {
+        await shareAsync(filePath, {
+          mimeType: "application/json",
+          dialogTitle: "Export your data",
+          UTI: "public.json",
+        });
+      }
 
       console.log("EXPORT: success");
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("Export Ready", "Your data has been exported successfully.");
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
     } catch (error: any) {
       const errorMsg = error?.message || String(error) || "Unknown error";
       console.log(`EXPORT: error ${errorMsg}`);
