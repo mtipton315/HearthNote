@@ -8,18 +8,10 @@
     "scheme": "hearth",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "platforms": ["ios"],
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.hearth.app"
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#F6F4EF",
-        "foregroundImage": "./assets/images/icon.png"
-      },
-      "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false,
-      "package": "com.hearth.app"
     },
     "web": {
       "output": "single",
