@@ -16,6 +16,7 @@ import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import * as Haptics from "expo-haptics";
 import { Paths, File } from "expo-file-system";
 import { isAvailableAsync, shareAsync } from "expo-sharing";
+import * as Print from "expo-print";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
@@ -121,6 +122,7 @@ export default function SettingsScreen() {
 
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   const handleToggle = useCallback(
@@ -158,25 +160,24 @@ export default function SettingsScreen() {
     });
   };
 
-  const handleExportData = async () => {
-    console.log("EXPORT: pressed");
-
+  const handleExportPress = () => {
     if (Platform.OS === ("web" as string)) {
       Alert.alert("Not Available", "Export is only available on iOS and Android devices via Expo Go.");
       return;
     }
-
     if (entries.length === 0) {
       Alert.alert("No Data", "There are no entries to export.");
       return;
     }
+    setShowExportModal(true);
+  };
 
+  const handleExportJSON = async () => {
+    setShowExportModal(false);
     if (isExporting) return;
     setIsExporting(true);
 
     try {
-      console.log(`EXPORT: loaded ${entries.length} entries`);
-
       const exportData = {
         app: "Hearth",
         exportVersion: 1,
@@ -199,27 +200,128 @@ export default function SettingsScreen() {
 
       const exportFile = new File(Paths.cache, fileName);
       await exportFile.write(jsonContent);
-      const filePath = exportFile.uri;
-
-      console.log(`EXPORT: wrote file to ${filePath}`);
-      console.log("EXPORT: opening share sheet");
 
       if (await isAvailableAsync()) {
-        await shareAsync(filePath, {
+        await shareAsync(exportFile.uri, {
           mimeType: "application/json",
           dialogTitle: "Export your data",
           UTI: "public.json",
         });
       }
 
-      console.log("EXPORT: success");
-      if (Platform.OS !== "web") {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
-      const errorMsg = error?.message || String(error) || "Unknown error";
-      console.log(`EXPORT: error ${errorMsg}`);
-      Alert.alert("Export Failed", `Error: ${errorMsg}`);
+      Alert.alert("Export Failed", `Error: ${error?.message || String(error)}`);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const buildPdfHtml = (entriesToExport: Entry[]): string => {
+    const sorted = [...entriesToExport].sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
+    const exportDate = new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+    const entryBlocks = sorted
+      .map((entry) => {
+        const dateObj = new Date(entry.date + "T00:00:00");
+        const dayName = dateObj.toLocaleDateString("en-US", { weekday: "long" });
+        const dateFormatted = dateObj.toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+        const headline = entry.headline
+          ? `<h2 style="margin:0 0 6px 0;font-size:17px;color:#2C2A27;font-weight:600;">${escapeHtml(entry.headline)}</h2>`
+          : "";
+        const notes = entry.content
+          ? `<p style="margin:0;font-size:14px;line-height:1.6;color:#4A4743;white-space:pre-wrap;">${escapeHtml(entry.content)}</p>`
+          : `<p style="margin:0;font-size:14px;color:#8E8A83;font-style:italic;">No notes for this day.</p>`;
+        const photoCount =
+          entry.photos.length > 0
+            ? `<span style="display:inline-block;margin-top:10px;font-size:12px;color:#8E8A83;">${entry.photos.length} photo${entry.photos.length !== 1 ? "s" : ""} attached</span>`
+            : "";
+
+        return `
+          <div style="background:#EEEAE3;border-radius:14px;padding:20px 22px;margin-bottom:16px;page-break-inside:avoid;">
+            <div style="margin-bottom:10px;">
+              <span style="font-size:13px;color:#8E8A83;letter-spacing:0.5px;">${dayName.toUpperCase()}</span>
+              <div style="font-size:20px;color:#2C2A27;font-weight:600;margin-top:2px;">${dateFormatted}</div>
+            </div>
+            ${headline}
+            ${notes}
+            ${photoCount}
+          </div>
+        `;
+      })
+      .join("");
+
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <style>
+          @page { margin: 40px 32px; }
+          body {
+            font-family: -apple-system, 'Helvetica Neue', sans-serif;
+            background: #F6F4EF;
+            color: #2C2A27;
+            margin: 0;
+            padding: 0;
+          }
+        </style>
+      </head>
+      <body>
+        <div style="text-align:center;margin-bottom:32px;padding-top:8px;">
+          <div style="font-size:32px;font-weight:700;color:#2C2A27;letter-spacing:1px;">Hearth</div>
+          <div style="font-size:13px;color:#8E8A83;margin-top:6px;">Your journal &middot; ${exportDate}</div>
+          <div style="font-size:12px;color:#AEBDAF;margin-top:4px;">${sorted.length} ${sorted.length === 1 ? "entry" : "entries"}</div>
+        </div>
+        ${entryBlocks}
+        <div style="text-align:center;margin-top:24px;padding-bottom:16px;">
+          <span style="font-size:11px;color:#8E8A83;">Exported from Hearth</span>
+        </div>
+      </body>
+      </html>
+    `;
+  };
+
+  const escapeHtml = (text: string): string => {
+    return text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  };
+
+  const handleExportPDF = async () => {
+    setShowExportModal(false);
+    if (isExporting) return;
+    setIsExporting(true);
+
+    try {
+      const html = buildPdfHtml(entries);
+      const { uri } = await Print.printToFileAsync({ html });
+
+      if (await isAvailableAsync()) {
+        await shareAsync(uri, {
+          mimeType: "application/pdf",
+          dialogTitle: "Export your journal",
+          UTI: "com.adobe.pdf",
+        });
+      }
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error: any) {
+      Alert.alert("Export Failed", `Error: ${error?.message || String(error)}`);
     } finally {
       setIsExporting(false);
     }
@@ -385,7 +487,7 @@ export default function SettingsScreen() {
         <SettingSection title="Data">
           <SettingRow
             label={isExporting ? "Preparing export..." : "Export your data"}
-            onPress={handleExportData}
+            onPress={handleExportPress}
             disabled={isExporting}
             rightElement={
               <ThemedText type="caption" style={{ color: theme.accent }}>
@@ -580,6 +682,43 @@ export default function SettingsScreen() {
                 })
               )}
             </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showExportModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowExportModal(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setShowExportModal(false)}
+        >
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
+            <ThemedText type="h4" style={[styles.modalTitle, { color: theme.text }]}>
+              Export your data
+            </ThemedText>
+            <ThemedText type="body" style={[styles.modalSubtitle, { color: theme.textSecondary }]}>
+              Choose a format for your export.
+            </ThemedText>
+            <Pressable
+              style={[styles.modalButton, { backgroundColor: theme.accent }]}
+              onPress={handleExportPDF}
+            >
+              <ThemedText type="body" style={{ color: "#FFFFFF" }}>
+                PDF Journal
+              </ThemedText>
+            </Pressable>
+            <Pressable
+              style={[styles.modalButtonCancel, { borderColor: theme.divider }]}
+              onPress={handleExportJSON}
+            >
+              <ThemedText type="body" style={{ color: theme.text }}>
+                JSON Data
+              </ThemedText>
+            </Pressable>
           </View>
         </Pressable>
       </Modal>
