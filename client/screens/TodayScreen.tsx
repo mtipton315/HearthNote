@@ -11,11 +11,12 @@ import {
   FlatList,
   NativeSyntheticEvent,
   NativeScrollEvent,
+  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
@@ -47,6 +48,10 @@ function formatHeaderDate(dateStr: string): string {
 
 function getTodayDateString(): string {
   return new Date().toISOString().split("T")[0];
+}
+
+function isToday(dateStr: string): boolean {
+  return dateStr === getTodayDateString();
 }
 
 function navigateDate(dateStr: string, direction: number): string {
@@ -278,9 +283,23 @@ export default function TodayScreen() {
           </Pressable>
 
           <Animated.View entering={FadeIn.duration(300)} style={styles.dateTextContainer}>
-            <ThemedText type="body" style={styles.dateText}>
-              {formatHeaderDate(selectedDate)}
-            </ThemedText>
+            <View
+              style={[
+                styles.datePill,
+                {
+                  backgroundColor: isToday(selectedDate)
+                    ? theme.accent + "18"
+                    : "transparent",
+                },
+              ]}
+            >
+              {isToday(selectedDate) ? (
+                <View style={[styles.todayDot, { backgroundColor: theme.accent }]} />
+              ) : null}
+              <ThemedText type="body" style={[styles.dateText, { fontFamily: Fonts.sans.medium }]}>
+                {isToday(selectedDate) ? "Today" : formatHeaderDate(selectedDate)}
+              </ThemedText>
+            </View>
           </Animated.View>
 
           <Pressable style={styles.chevronButton} onPress={handleNextDate}>
@@ -374,13 +393,15 @@ export default function TodayScreen() {
                     scrollEnabled={!isEditing}
                   />
                 ) : (
-                  <View style={styles.emptyPhotoContent}>
-                    <Feather name="image" size={28} color={theme.textSecondary} />
+                  <View style={[styles.emptyPhotoContent, { borderColor: theme.textSecondary + "40" }]}>
+                    <View style={[styles.emptyPhotoIconCircle, { backgroundColor: theme.accent + "15" }]}>
+                      <Feather name="camera" size={24} color={theme.accent} />
+                    </View>
                     <ThemedText
                       type="small"
                       style={[styles.emptyPhotoText, { color: theme.textSecondary }]}
                     >
-                      Add a photo for today
+                      Capture a moment
                     </ThemedText>
                   </View>
                 )}
@@ -446,13 +467,16 @@ export default function TodayScreen() {
               ) : null}
             </View>
 
+            {/* Divider */}
+            <View style={[styles.moduleDivider, { backgroundColor: theme.cardBorder }]} />
+
             {/* MODULE 2: Headline Field */}
-            <View style={styles.fieldModule}>
+            <Animated.View entering={FadeInDown.duration(400).delay(100)} style={styles.fieldModule}>
               <ThemedText
                 type="small"
                 style={[styles.fieldLabel, { color: theme.textSecondary }]}
               >
-                One line headline
+                Today in a nutshell
               </ThemedText>
               {isEditing || !existingEntry ? (
                 <TextInput
@@ -466,7 +490,7 @@ export default function TodayScreen() {
                   ]}
                   value={headline}
                   onChangeText={setHeadline}
-                  placeholder="What made today worth keeping"
+                  placeholder="What made today worth remembering"
                   placeholderTextColor={theme.textSecondary}
                   maxLength={100}
                 />
@@ -478,14 +502,17 @@ export default function TodayScreen() {
                   ]}
                 >
                   <ThemedText type="body" style={styles.headlineText}>
-                    {headline || "What made today worth keeping"}
+                    {headline || "What made today worth remembering"}
                   </ThemedText>
                 </View>
               )}
-            </View>
+            </Animated.View>
+
+            {/* Divider */}
+            <View style={[styles.moduleDivider, { backgroundColor: theme.cardBorder }]} />
 
             {/* MODULE 3: Brain Dump Field */}
-            <View style={styles.fieldModule}>
+            <Animated.View entering={FadeInDown.duration(400).delay(200)} style={styles.fieldModule}>
               <ThemedText
                 type="small"
                 style={[styles.fieldLabel, { color: theme.textSecondary }]}
@@ -526,7 +553,7 @@ export default function TodayScreen() {
                   </ThemedText>
                 )}
               </View>
-            </View>
+            </Animated.View>
           </View>
       </KeyboardAwareScrollViewCompat>
 
@@ -541,9 +568,12 @@ export default function TodayScreen() {
         ]}
       >
         <Pressable
-          style={[
+          style={({ pressed }) => [
             styles.primaryButton,
             { backgroundColor: "#AEBDAF" },
+            Shadows.subtle,
+            pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+            !buttonEnabled && isEditing && styles.buttonDisabled,
           ]}
           onPress={isEditing ? handleSave : handleKeepThisDay}
           disabled={!buttonEnabled && isEditing}
@@ -552,7 +582,7 @@ export default function TodayScreen() {
             type="body"
             style={[styles.buttonText, { color: "#FFFFFF" }]}
           >
-            {isEditing ? "Save changes" : (hasContent && !existingEntry ? "Save" : "Keep this day")}
+            {isEditing ? "Save changes" : (hasContent && !existingEntry ? "Save" : "Remember this day")}
           </ThemedText>
         </Pressable>
       </View>
@@ -682,6 +712,19 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
   },
+  datePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+    gap: 6,
+  },
+  todayDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
   dateText: {
     fontSize: 16,
   },
@@ -747,9 +790,25 @@ const styles = StyleSheet.create({
   emptyPhotoContent: {
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderRadius: 14,
+    position: "absolute",
+    top: 16,
+    left: 16,
+    right: 16,
+    bottom: 16,
+  },
+  emptyPhotoIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: Spacing.sm,
   },
   emptyPhotoText: {
-    marginTop: Spacing.sm,
+    marginTop: 2,
     fontSize: 14,
   },
   addPhotoButton: {
@@ -794,6 +853,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
+  },
+  moduleDivider: {
+    height: 1,
+    marginTop: 16,
+    marginHorizontal: 4,
+    opacity: 0.5,
   },
   fieldModule: {
     marginTop: 14,

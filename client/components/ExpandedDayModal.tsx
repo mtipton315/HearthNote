@@ -475,7 +475,7 @@ export function ExpandedDayModal({
                     style={styles.input}
                     value={headline}
                     onChangeText={handleHeadlineChange}
-                    placeholder="One line headline"
+                    placeholder="Today in a nutshell"
                     placeholderTextColor={COLORS.secondaryText}
                   />
                 ) : (

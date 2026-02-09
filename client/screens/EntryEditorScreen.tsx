@@ -193,7 +193,7 @@ export default function EntryEditorScreen() {
           ]}
           value={content}
           onChangeText={setContent}
-          placeholder="What made today worth keeping?"
+          placeholder="What made today worth remembering?"
           placeholderTextColor={theme.textSecondary}
           multiline
           autoFocus={!existingEntry && photos.length === 0}
