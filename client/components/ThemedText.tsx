@@ -60,12 +60,11 @@ export function ThemedText({
   };
 
   const getFontFamily = () => {
+    const weight = getTypeStyle().fontWeight as string;
     if (serif) {
-      const weight = getTypeStyle().fontWeight;
       return weight === "500" ? Fonts.serif.medium : Fonts.serif.regular;
     }
-    const weight = getTypeStyle().fontWeight;
-    return weight === "500" || weight === "600" || weight === "700" 
+    return weight !== "400"
       ? Fonts.sans.medium 
       : Fonts.sans.regular;
   };

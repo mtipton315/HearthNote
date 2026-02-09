@@ -29,7 +29,7 @@ const EntriesContext = createContext<EntriesContextType | undefined>(undefined);
 const ENTRIES_STORAGE_KEY = "@hearth_entries";
 
 function generateId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+  return Date.now().toString(36) + Math.random().toString(36).substring(2);
 }
 
 function formatDate(date: Date): string {
