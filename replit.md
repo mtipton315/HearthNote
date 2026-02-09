@@ -1,7 +1,7 @@
-# Hearth - Memory & Journaling App
+# HearthNote - Memory & Journaling App
 
 ## Overview
-Hearth is a private, offline-first memory and journaling app designed to help users intentionally record and keep individual days of their life. The experience is calm, personal, reflective, and timeless.
+HearthNote is a private, offline-first memory and journaling app designed to help users intentionally record and remember individual days of their life. The experience is calm, personal, reflective, and timeless.
 
 ## Project Architecture
 

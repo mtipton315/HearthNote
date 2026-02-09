@@ -75,7 +75,7 @@ async function scheduleDailyReminder(timeString: string): Promise<void> {
     identifier: DAILY_REMINDER_IDENTIFIER,
     content: {
       title: "Time to reflect",
-      body: "Take a moment to capture today's memories in Hearth.",
+      body: "Take a moment to capture today's memories in HearthNote.",
       sound: true,
     },
     trigger: {

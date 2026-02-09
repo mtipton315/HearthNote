@@ -68,7 +68,7 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
       }
 
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: "Unlock Hearth",
+        promptMessage: "Unlock HearthNote",
         fallbackLabel: "Use passcode",
         cancelLabel: "Cancel",
         disableDeviceFallback: false,
@@ -99,7 +99,7 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
           <Feather name="lock" size={48} color={COLORS.accent} />
         </View>
         
-        <ThemedText style={styles.title}>Hearth is Locked</ThemedText>
+        <ThemedText style={styles.title}>HearthNote is Locked</ThemedText>
         <ThemedText style={styles.subtitle}>
           Use {biometricType} to unlock your memories
         </ThemedText>

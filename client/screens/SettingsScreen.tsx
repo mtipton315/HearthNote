@@ -192,7 +192,7 @@ export default function SettingsScreen() {
     setIsExporting(true);
     try {
       const exportData = {
-        app: "Hearth",
+        app: "HearthNote",
         exportVersion: 1,
         createdAt: new Date().toISOString(),
         entryCount: entries.length,
@@ -209,7 +209,7 @@ export default function SettingsScreen() {
 
       const jsonContent = JSON.stringify(exportData, null, 2);
       const timestamp = new Date().toISOString().split("T")[0];
-      const fileName = `Hearth_Export_${timestamp}.json`;
+      const fileName = `HearthNote_Export_${timestamp}.json`;
       const exportFile = new File(Paths.cache, fileName);
       await exportFile.write(jsonContent);
 
@@ -397,11 +397,11 @@ export default function SettingsScreen() {
 </head>
 <body>
   <div class="header">
-    <div class="header-title">Hearth</div>
+    <div class="header-title">HearthNote</div>
     <div class="header-sub">${exportDate} &middot; ${sorted.length} ${sorted.length === 1 ? "entry" : "entries"}</div>
   </div>
   ${entryBlocks}
-  <div class="footer">Exported from Hearth</div>
+  <div class="footer">Exported from HearthNote</div>
 </body>
 </html>`;
   };
@@ -478,7 +478,7 @@ export default function SettingsScreen() {
   }, [clearAllEntries]);
 
   const handleContactSupport = useCallback(() => {
-    Linking.openURL("mailto:morganapps.co@gmail.com?subject=Hearth%20Support%20Request");
+    Linking.openURL("mailto:morganapps.co@gmail.com?subject=HearthNote%20Support%20Request");
   }, []);
 
   const handlePrivacyPolicy = useCallback(() => {
@@ -755,7 +755,7 @@ export default function SettingsScreen() {
             showDivider={false}
             rightElement={
               <ThemedText type="body" style={{ color: theme.textSecondary }}>
-                © {new Date().getFullYear()} Hearth
+                © {new Date().getFullYear()} HearthNote
               </ThemedText>
             }
           />
